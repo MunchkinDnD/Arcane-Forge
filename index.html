@@ -41,12 +41,12 @@ input[type=checkbox]{width:auto;accent-color:#713720}
 .rarity{text-transform:uppercase;letter-spacing:3px;color:#8b5c24;font-size:12px;font-weight:bold}
 .rulebox{border-left:4px solid #936c36;padding:9px 12px;background:#d9c39466;margin:10px 0}
 .rulebox.bad{border-color:#8b3426}.rulebox.good{border-color:#4d6a3c}
-.item-img{display:block;width:100%;max-width:340px;height:auto;margin:12px 0;border:2px solid #8c673c;box-shadow:0 4px 14px rgba(39,23,12,.3)}
-@media print{.item-img{max-width:260px}}
 .stat{display:inline-block;border:1px solid #b08d5b;padding:4px 7px;margin:3px 3px 3px 0;font-size:12px;background:#fff5df88}
 .item{border-top:1px solid #b99b6d;padding:10px 0}
 .item strong{display:block;color:#5c321f}
 .tab{display:none}.tab.active{display:block}
+.item-img{display:block;width:100%;max-width:340px;height:auto;margin:12px 0;border:2px solid #8c673c;box-shadow:0 4px 14px rgba(39,23,12,.3)}
+@media print{.item-img{max-width:260px}}
 .hidden{display:none!important}
 footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 .empty{text-align:center;padding:24px;color:#806548;font-style:italic}
@@ -73,6 +73,7 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 <nav class="no-print" aria-label="Main navigation">
 <button class="active" data-tab="forge">Forge</button>
 <button data-tab="collection">Collection</button>
+<button data-tab="patronage">Patronage</button>
 <button data-tab="abilities">Abilities</button>
 <button data-tab="traits">Traits</button>
 <button data-tab="rules">Rules</button>
@@ -92,28 +93,51 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 <p class="hint">The chosen element shapes the item's special effect.</p>
 <label for="item-name">Item name (optional)</label><input id="item-name" placeholder="A name worthy of legend…">
 <label for="mode">Rarity setting</label>
-<select id="mode"><option value="auto">Automatic — Intelligence determines rarity</option><option value="manual">Manual — DM rarity override</option></select>
+<select id="mode"><option value="auto">Automatic — Intelligence determines rarity</option><option value="patron">Patronage — the makers forge it (needs favor)</option><option value="sponsor">Sponsored first item — free, once per party</option><option value="manual">Manual — DM rarity override</option></select>
+<label for="level">Character level</label><input id="level" type="number" min="1" max="20" value="5">
+<p class="hint">The level caps the rarity you can forge: Rare from level 5, Very Rare from level 11, Legendary from level 17.</p>
+<div id="auto-wrap"><label for="target">Highest rarity to aim for</label><select id="target"></select><p class="hint">You buy materials for the rarity you aim for. The forge can never produce a higher rarity than this (except one step on a natural 20).</p></div>
 <div id="manual-wrap" class="hidden"><label for="manual-rarity">Chosen rarity</label><select id="manual-rarity"></select><p class="hint">The selected rarity is guaranteed; the check affects additional benefits and drawbacks.</p></div>
+<div class="rulebox" id="cost-hint"></div>
 </div>
 
 <div class="parchment panel">
 <h2>II · Test of Ingenuity</h2>
-<p class="hint">Make a general Intelligence check: d20 + Intelligence modifier. No proficiency bonus is added by default.</p>
+<p class="hint">Make an Intelligence check: d20 + Intelligence modifier, plus your proficiency bonus if you are proficient with the artisan's tools used (smith's tools, leatherworker's tools, jeweler's tools…).</p>
 <div class="grid">
 <div><label for="int-mod">Intelligence modifier</label><input id="int-mod" type="number" min="-5" max="15" value="3"></div>
 <div><label for="roll">d20 result</label><div class="grid" style="grid-template-columns:1fr auto"><input id="roll" type="number" min="1" max="20" value="12"><button class="btn" id="roll-btn" type="button">Roll d20</button></div></div>
 </div>
+<div class="inline-check"><input id="use-pb" type="checkbox"><label for="use-pb">Add proficiency bonus (<span id="pb-val">+3</span> at this level) for tool proficiency</label></div>
 <div class="inline-check"><input id="auto-roll" type="checkbox" checked><label for="auto-roll">Roll automatically when forging</label></div>
 <button class="btn primary full" id="forge-btn" type="button">⚒ &nbsp; Forge the Item</button>
-<p class="hint">The forge always creates an item. A poor roll affects its quality, never whether it exists.</p>
+<p class="hint">The forge always creates an item. A poor roll affects its quality and rarity, never whether it exists. The materials and working days are spent on every attempt.</p>
 </div>
 <div id="output"><div class="parchment empty">Your creation awaits the spark of ingenuity.</div></div>
 </section>
 
+<section id="patronage" class="tab">
+<div class="parchment panel"><h2>Patronage</h2>
+<p class="hint">The party can visit the makers behind the Arcane Forge. Their first item is sponsored. Keep the makers satisfied to earn favor: at higher ranks the makers forge better items for the party, at a discount.</p>
+<label for="company">Company name</label><input id="company" placeholder="The Arcane Forge Company">
+<div id="patron-status"></div>
+</div>
+<div class="parchment panel"><h2>Commissions</h2>
+<p class="hint">The makers ask the party for favors. Draw a commission, play it out at the table, then record the result.</p>
+<button class="btn" id="quest-btn" type="button">Draw a commission</button><div id="quest"></div>
+</div>
+<div class="parchment panel"><h2>Adjust favor</h2>
+<label for="favor-reason">Reason (optional)</label><input id="favor-reason" placeholder="For example: delivered the ore ahead of time">
+<div class="actions" id="favor-btns"></div>
+<h3>Ways to lose favor</h3><div id="loss-list"></div>
+<h3>History</h3><div id="favor-log"></div>
+</div>
+<div class="parchment panel"><h2>Ranks</h2><div id="rank-table"></div></div>
+</section>
 <section id="collection" class="tab">
 <div class="parchment panel">
 <h2>Saved Creations</h2>
-<p class="hint">Your vault is stored on this device. Export a backup to move it to another device.</p>
+<p class="hint">Your vault and the party's favor are stored on this device. Export a backup to move them to another device.</p>
 <div class="actions no-print"><button class="btn" id="export">Export collection JSON</button><button class="btn" id="import-trigger">Import collection JSON</button><input id="import-file" type="file" accept=".json,application/json" class="hidden"></div>
 <div id="saved-list"></div>
 </div>
@@ -121,20 +145,27 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 
 <section id="abilities" class="tab"><div class="parchment panel"><h2>Arcane Abilities</h2><div id="ability-list"></div></div></section>
 <section id="traits" class="tab"><div class="parchment panel"><h2>Item Traits</h2><p class="hint">Every trait has a fixed rule, so nothing has to be improvised at the table. Bracketed values are filled in when the item is forged.</p><div id="trait-list"></div></div>
-<div class="parchment panel"><h2>Forge Mishaps (d8)</h2><p class="hint">Rolled automatically on a natural 1, or when the check total is below the rarity DC.</p><div id="mishap-list"></div></div>
+<div class="parchment panel"><h2>Forge Mishaps</h2><p class="hint">Rolled automatically on a natural 1, or when the check total is below the rarity range. Mishaps that can't affect the item are rerolled.</p><div id="mishap-list"></div></div>
 <div class="parchment panel"><h2>Trait Tables</h2><h3>Oathbound vows</h3><div id="vow-list"></div><h3>Elemental Resonance environments</h3><div id="env-list"></div></div></section>
 <section id="rules" class="tab"><div class="parchment panel">
 <h2>Rules of the Forge</h2>
 <p><strong>Always creates:</strong> Every attempt produces a weapon, an armor piece, a shield or an accessory.</p>
-<p><strong>Automatic rarity:</strong> Each rarity covers a range of check totals, and the ranges overlap (see the table below). If your total fits two rarities, one of them is drawn at random. A total below 3 is Common; a total above 32 is Legendary.</p>
+<p><strong>Cost and time:</strong> Every attempt costs materials and working days (see the table). In automatic mode you pay for the highest rarity you aim for, before rolling, whatever the result. A failed attempt at a Legendary item is therefore very expensive. In manual mode you pay for the chosen rarity.</p>
+<p><strong>Level limit:</strong> A character can forge up to Uncommon from level 1, Rare from level 5, Very Rare from level 11 and Legendary from level 17.</p>
+<p><strong>Automatic rarity:</strong> Each rarity covers a range of check totals, and the ranges overlap (see the table below). If your total fits two rarities, one of them is drawn at random. A total below 3 is Common; a total above 32 is Legendary. The result never exceeds the rarity you aimed for.</p>
 <p><strong>Manual rarity:</strong> The selected rarity is always created. The check determines additional benefits or drawbacks.</p>
 <p><strong>Elemental weapon:</strong> Once per turn, on a hit, the weapon deals additional damage of the chosen element. The damage die scales with rarity.</p>
-<p><strong>Elemental armor, shield or accessory:</strong> Once per short rest, the wearer can use a reaction to reduce incoming damage of the chosen element. The reduction die scales with rarity.</p>
-<p><strong>Natural 1:</strong> The item is still created but suffers a forge mishap, rolled on the d8 mishap table (see Traits).</p>
+<p><strong>Elemental armor, shield or accessory:</strong> Common and Uncommon items reduce the first damage of the chosen element you take each turn by the rarity die, without a reaction. Rare and higher items grant resistance to that element, and once per short rest the wearer can use a reaction to reduce that element's damage to a nearby creature by the rarity die.</p>
+<p><strong>Natural 1:</strong> The item is still created but suffers a forge mishap from the mishap table (see Traits). Mishaps that can't affect the item, such as Slow Attunement on an item that needs no attunement, are rerolled.</p>
 <p><strong>Unsteady result:</strong> If the check total is below the lower end of the item's rarity range (possible in manual mode, or with a total under 3), the item also suffers one result from the same mishap table.</p>
-<p><strong>Natural 20:</strong> The item gains an exceptional bonus ability. In automatic mode, a natural 20 on the d20 also guarantees a Legendary item.</p>
+<p><strong>Natural 20:</strong> The item gains an exceptional bonus ability and moves one rarity step up, even past the rarity you aimed for, but never past your level limit.</p>
+<p><strong>Traits:</strong> Every item gets one trait. A natural 20, a natural 1 or an unsteady result always draws a beneficial trait (a flawed item already carries a mishap). Otherwise there is a 1 in 4 chance of a flawed trait.</p>
+<p><strong>Ability strength:</strong> Abilities come in three tiers: minor, moderate and major. Higher rarities draw more often from the stronger tiers (see the table), and Common items never draw a major ability.</p>
+<p><strong>Patronage:</strong> The party can earn favor with the makers behind the Forge (see the Patronage tab). From the Client rank on, the makers forge items for the party: they roll d20 + their own modifier instead of the party's Intelligence check, the rarity is capped by both the favor rank and the character level, and the materials are discounted.</p>
+<p><strong>Sponsored first item:</strong> Once per party, the makers sponsor an item for free. The party makes the Intelligence check as usual; the item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. The level limit doesn't apply. The item carries a sponsor's clause.</p>
+<p><strong>Elements:</strong> Force, psychic and radiant damage are rarely resisted. A DM may limit these elements to Rare or higher items.</p>
 <h3>Scaling by rarity</h3><div id="scale-table"></div>
-<p class="hint">Weapon abilities that require a weapon style (melee, ranged or thrown) are only drawn for matching weapon types. Armor draws from the universal abilities only. Separately from traits, an item can roll an enchantment bonus: Honed Enchantment (a + to attack and damage rolls) on weapons, and Reinforced Enchantment (a + to AC) on armor, shields and accessories. The chance depends on the rarity (see the table), the bonus never exceeds +3, and Common items never receive one.</p>
+<p class="hint">Weapon abilities that require a weapon style (melee, ranged or thrown) are only drawn for matching weapon types. Armor, shields and accessories draw from the armor and universal abilities. Separately from traits, an item can roll an enchantment bonus: Honed Enchantment (a + to attack and damage rolls) on weapons, and Reinforced Enchantment (a + to AC) on armor, shields and accessories. The chance depends on the rarity (see the table), and Common items never receive one. Reinforced Enchantments don't stack: if you wear several, only the highest bonus applies. An accessory with a Reinforced Enchantment always requires attunement.</p>
 <div class="rulebox">Natural 1s and natural 20s are not automatic failures or successes on ordinary ability checks under standard 2024 rules. These special forge effects are optional homebrew.</div>
 <p class="hint">This is a homebrew crafting framework, not an official D&D crafting subsystem. Review the effects with your DM.</p>
 </div></section>
@@ -144,19 +175,46 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
-const rarities=[{name:"Common",min:3,max:12},{name:"Uncommon",min:8,max:17},{name:"Rare",min:13,max:22},{name:"Very Rare",min:18,max:27},{name:"Legendary",min:23,max:32}];
+const rarities=[{name:"Common",min:3,max:11},{name:"Uncommon",min:9,max:16},{name:"Rare",min:14,max:21},{name:"Very Rare",min:19,max:26},{name:"Legendary",min:24,max:32}];
 const types={
  weapon:["Club","Dagger","Greatclub","Handaxe","Javelin","Light Hammer","Mace","Quarterstaff","Sickle","Spear","Battleaxe","Flail","Glaive","Greataxe","Greatsword","Halberd","Lance","Longsword","Maul","Morningstar","Pike","Rapier","Scimitar","Shortsword","Trident","War Pick","Warhammer","Whip","Blowgun","Hand Crossbow","Heavy Crossbow","Longbow","Shortbow","Musket","Pistol"],
  armor:["Padded Armor","Leather Armor","Studded Leather","Hide Armor","Chain Shirt","Scale Mail","Ring Mail","Chain Mail","Shield","Cloak","Amulet","Ring","Bracers","Circlet"]
 };
 const accessories=["Cloak","Amulet","Ring","Bracers","Circlet"];
 const elements=["fire","cold","lightning","thunder","acid","poison","radiant","necrotic","force","psychic"];
-const dice={Common:"1",Uncommon:"1d4",Rare:"1d6","Very Rare":"1d8",Legendary:"1d10"};
+const dice={Common:"1",Uncommon:"1d4",Rare:"1d6","Very Rare":"1d10",Legendary:"2d6"};
+const levelReq={Common:1,Uncommon:1,Rare:5,"Very Rare":11,Legendary:17};
+const craft={Common:{gp:50,days:5},Uncommon:{gp:200,days:10},Rare:{gp:2000,days:50},"Very Rare":{gp:20000,days:125},Legendary:{gp:100000,days:250}};
+const tierW={Common:[60,40,0],Uncommon:[40,50,10],Rare:[20,50,30],"Very Rare":[10,40,50],Legendary:[0,40,60]};
+const tierName=["","Minor","Moderate","Major"];
+const pbFor=l=>2+Math.floor((Math.max(1,Math.min(20,l))-1)/4);
+const fmtGp=n=>n.toLocaleString("en-US")+" gp";
+const sponsorVR=.5;
+const ranks=[{name:"Visitor",min:0,max:-1,mod:0,disc:0},{name:"Client",min:3,max:1,mod:4,disc:.1},{name:"Partner",min:8,max:2,mod:6,disc:.25},{name:"Confidant",min:15,max:3,mod:8,disc:.4},{name:"Inner Circle",min:25,max:4,mod:10,disc:.5}];
+const commissions=[
+ {v:2,t:"Shipments of rare ore from a mountain mine have stopped. Find out why and bring back a crate."},
+ {v:1,t:"Field-test a prototype for one adventure and report back. The prototype has a harmless quirk chosen by the DM."},
+ {v:3,t:"A rival workshop has stolen a set of blueprints. Recover them without starting an open feud."},
+ {v:2,t:"Escort a caravan of forge materials safely to the next city."},
+ {v:2,t:"Bring back an essence sample from an elemental creature."},
+ {v:1,t:"Show off a Forge item at a public event, tournament or noble's feast."},
+ {v:2,t:"Counterfeit Forge items are turning up at markets. Find out who is selling them."},
+ {v:1,t:"Deliver a finished commission discreetly to a demanding client."},
+ {v:2,t:"Clear a creature nest from the woods where the Forge burns its charcoal."},
+ {v:3,t:"An apprentice disappeared while gathering materials. Find them and bring them home."}
+];
+const losses=[
+ {v:-3,t:"Selling or giving away a sponsored item"},
+ {v:-2,t:"Losing or breaking a sponsored item through carelessness"},
+ {v:-2,t:"Damaging the Forge's good name in public"},
+ {v:-1,t:"Abandoning a commission"},
+ {v:-1,t:"Ignoring the sponsor's clause (no report to the makers)"}
+];
 const names=["Ashen","Starforged","Whispering","Dawnshard","Gloamsteel","Emberwake","Moonlit","Runebound","Stormglass","Oathkeeper","Duskwrought","Silvervein"];
-const suffix=["Vow","Requiem","Sentinel","Promise","Warden","Echo","Grace","Bane","Hope","Legacy","of the First Flame","of Silent Stars"];
-const stepUp={"1":"1d4","1d4":"1d6","1d6":"1d8","1d8":"1d10","1d10":"1d12","1d12":"1d12"};
-const scaling={Common:{dc:11,times:"once",gp:5},Uncommon:{dc:12,times:"once",gp:10},Rare:{dc:13,times:"twice",gp:25},"Very Rare":{dc:15,times:"twice",gp:50},Legendary:{dc:17,times:"three times",gp:100}};
-const enchant={Common:{chance:0,plus:0},Uncommon:{chance:.2,plus:1},Rare:{chance:.4,plus:2},"Very Rare":{chance:.6,plus:3},Legendary:{chance:.8,plus:3}};
+const suffix=[", Bound by the Vow","of Requiem","of the Sentinel","of Promise","of the Warden","of the Echo","of Grace","of Bane",", Bringer of Hope",", Keeper of a Legacy","of the First Flame","of Silent Stars"];
+const stepUp={"1":"1d4","1d4":"1d6","1d6":"1d8","1d8":"1d10","1d10":"1d12","1d12":"1d12","2d6":"2d8"};
+const scaling={Common:{dc:11,times:"once",gp:1,retal:"1d6"},Uncommon:{dc:12,times:"once",gp:2,retal:"1d8"},Rare:{dc:13,times:"twice",gp:5,retal:"2d6"},"Very Rare":{dc:15,times:"twice",gp:10,retal:"2d8"},Legendary:{dc:17,times:"three times",gp:25,retal:"3d8"}};
+const enchant={Common:{chance:0,w:0,a:0},Uncommon:{chance:.2,w:1,a:1},Rare:{chance:.4,w:2,a:1},"Very Rare":{chance:.6,w:3,a:2},Legendary:{chance:.8,w:3,a:3}};
 const thrownTypes=["Dagger","Handaxe","Javelin","Light Hammer","Spear","Trident"];
 const rangedTypes=["Blowgun","Hand Crossbow","Heavy Crossbow","Longbow","Shortbow","Musket","Pistol"];
 const foes=["aberrations","beasts","celestials","constructs","dragons","elementals","fey","fiends","giants","humanoids","monstrosities","oozes","plants","undead"];
@@ -180,79 +238,90 @@ const envs={
  force:"within 30 feet of an active magical effect such as a ward, portal, or spell",
  psychic:"within 30 feet of a sleeping, charmed, or frightened creature"
 };
-const A=(name,kind,needs,min,desc)=>({name,kind,needs,min,desc});
+const A=(name,kind,needs,min,tier,desc)=>({name,kind,needs,min,tier,desc,act:/Usable|Once per|per (short|long) rest|bonus action|reaction/i.test(desc)});
 const abilities=[
- A("Keen Edge","weapon",null,0,"The weapon's edge is unnaturally sharp. Its wielder has advantage on one ability check made to avoid being disarmed each day."),
- A("Returning","weapon",["thrown"],0,"When thrown, the weapon returns to its wielder's hand immediately after the attack."),
- A("Flame Tongue","weapon",null,0,"As a bonus action, speak the command word to ignite or extinguish the weapon. While ignited, it sheds bright light in a 10-foot radius and dim light for another 10 feet."),
- A("Guardian","both",null,0,"Once per short rest, when a creature you can see hits you with an attack, use your reaction to gain a +2 bonus to AC against that attack, potentially causing it to miss."),
- A("Spellward","both",null,0,"Once per long rest, when you fail a saving throw against a spell, you can add 1d4 to the save, potentially turning it into a success."),
- A("Shadowstep","both",null,0,"Once per long rest, as a bonus action in dim light or darkness, teleport up to 10 feet to an unoccupied space you can see."),
- A("Whispering","both",null,0,"While holding the item, you can send a brief telepathic message to a creature attuned to it within 120 feet."),
- A("Lightbearer","both",null,0,"As a bonus action, cause the item to shed bright light in a 20-foot radius and dim light for another 20 feet, or extinguish it."),
- A("Forceful","weapon",null,0,"Once per long rest on a hit, push the target up to 10 feet away if it is Large or smaller."),
- A("Mending","both",null,0,"The item can repair a nonmagical break or tear in an object it touches, provided the damage is no larger than 1 foot in any dimension."),
- // ---- Melee weapon abilities ----
- A("Cleaving Arc","weapon",["melee"],1,"Usable {times} per short rest: when you reduce a creature to 0 hit points with a melee attack made with this weapon, you can immediately make one more melee attack with it against a different creature within 5 feet of the first. This extra attack doesn't use your action and can't trigger Cleaving Arc."),
- A("Hamstring","weapon",["melee"],0,"Usable {times} per short rest: when you hit a creature with this weapon, the target must succeed on a Constitution saving throw (DC {dc}) or have its Speed reduced by 10 feet until the end of its next turn."),
- A("Disarming Strike","weapon",["melee"],0,"Usable {times} per short rest: when you hit a creature with this weapon, the target must succeed on a Strength saving throw (DC {dc}) or drop one object of your choice that it is holding. The object lands in the target's space."),
- A("Sunderer","weapon",["melee"],0,"This weapon deals double damage to objects and structures. Usable {times} per short rest: when you hit a creature wearing armor or carrying a shield, its AC is reduced by 1 until the end of your next turn (this reduction doesn't stack)."),
- A("Toppling Blow","weapon",["melee"],0,"Usable {times} per short rest: when you hit a Large or smaller creature with this weapon, the target must succeed on a Strength saving throw (DC {dc}) or have the Prone condition."),
- A("Riposte","weapon",["melee"],0,"Usable {times} per short rest: when a creature within your reach misses you with a melee attack roll, you can use your reaction to make one melee attack against that creature with this weapon."),
- A("Parrying Guard","weapon",["melee"],0,"Usable {times} per short rest: when a creature hits you with a melee attack roll while you wield this weapon, you can use your reaction to reduce the damage you take by {die}."),
- A("Vampiric Edge","weapon",["melee"],1,"Usable {times} per long rest: when you hit a creature that is not a construct or an undead with this weapon, you regain hit points equal to {die}."),
- // ---- Ranged and thrown weapon abilities ----
- A("Seeking Shot","weapon",["ranged","thrown"],0,"Usable {times} per short rest: when you miss with an attack roll made with this weapon, you can reroll the attack roll and must use the new roll."),
- A("Piercing Shot","weapon",["ranged","thrown"],0,"Usable {times} per short rest: when you make an attack with this weapon, the attack ignores half cover and three-quarters cover. If it hits, the target's resistance to this weapon's damage type is ignored for that hit."),
- A("Volley","weapon",["ranged"],0,"Usable {times} per short rest: when you hit a creature with this weapon, you can make a second attack roll with it against a different creature within 10 feet of the first and within the weapon's range. On a hit, the second target takes the weapon's damage, but you don't add your ability modifier to it. The second attack uses one more piece of ammunition if the weapon needs it."),
- A("Far Reach","weapon",["ranged"],0,"This weapon's normal range and long range are both increased by 50 percent (rounded to the nearest 5 feet)."),
- A("Chain Throw","weapon",["thrown"],0,"Usable {times} per short rest: when you hit a creature with a thrown attack made with this weapon, one other creature of your choice within 10 feet of the target must succeed on a Dexterity saving throw (DC {dc}) or take damage equal to one roll of this weapon's damage die (no modifiers) of its normal damage type."),
  // ---- Any weapon ----
- A("Bane of Foes","weapon",null,0,"This weapon hungers for one creature type: {foe}. Once per turn, when you hit a creature of that type with this weapon, it takes an extra {die} damage of the weapon's damage type."),
- A("Bloodscent","weapon",null,0,"Once per long rest, as a bonus action, choose a creature you can see. For 1 hour, you know the direction and approximate distance to that creature while it is on the same plane and within 1 mile, and you have advantage on Wisdom (Survival) checks made to track it."),
- A("Dazzling Strike","weapon",null,0,"Usable {times} per long rest: when you hit a creature with this weapon, the target must succeed on a Constitution saving throw (DC {dc}) or have the Blinded condition until the end of your next turn."),
- A("Dreadful Presence","weapon",null,0,"Once per long rest, as a bonus action while holding this weapon, each creature of your choice within 15 feet that can see the weapon must succeed on a Wisdom saving throw (DC {dc}) or have the Frightened condition until the end of your next turn."),
- A("Swift Draw","weapon",null,0,"You can draw or stow this weapon without using your free object interaction, and you gain a +2 bonus to Initiative rolls while you are carrying it."),
- A("Reaper's Toll","weapon",null,1,"Once per turn, when you reduce a creature to 0 hit points with this weapon, you gain temporary hit points equal to your proficiency bonus. They last for 1 minute."),
- A("Edge of Fortune","weapon",null,2,"Attack rolls made with this weapon score a critical hit on a roll of 19 or 20 on the d20.")
+ A("Keen Edge","weapon",null,0,2,"Usable {times} per short rest: when you hit a creature with this weapon, you can reroll the weapon's damage dice and use either total."),
+ A("Returning","weapon",["thrown"],0,1,"When thrown, the weapon returns to its wielder's hand immediately after the attack."),
+ A("Kindled Edge","weapon",null,0,1,"As a bonus action, speak the command word to make the weapon glow or go dark. While glowing, it sheds bright light in a 10-foot radius and dim light for another 10 feet, in a color matching its element."),
+ A("Forceful","weapon",null,0,2,"Up to three times per long rest on a hit, push the target up to 10 feet away if it is Large or smaller."),
+ // ---- Universal: weapon or armor ----
+ A("Guardian","both",null,0,2,"Once per short rest, when a creature you can see hits you with an attack, use your reaction to gain a +2 bonus to AC against that attack, potentially causing it to miss."),
+ A("Spellward","both",null,0,2,"Once per long rest, when you fail a saving throw against a spell, you can add 1d4 to the save, potentially turning it into a success."),
+ A("Shadowstep","both",null,0,2,"Once per short rest, as a bonus action in dim light or darkness, teleport up to 15 feet to an unoccupied space you can see."),
+ A("Whispering","both",null,0,1,"While holding the item, you can send a brief telepathic message to a creature attuned to it within 120 feet."),
+ A("Lightbearer","both",null,0,1,"As a bonus action, cause the item to shed bright light in a 20-foot radius and dim light for another 20 feet, or extinguish it."),
+ A("Mending","both",null,0,1,"The item can repair a nonmagical break or tear in an object it touches, provided the damage is no larger than 1 foot in any dimension."),
+ // ---- Armor, shield and accessory abilities ----
+ A("Fleetfoot","armor",null,0,1,"Your walking Speed increases by 5 feet while you wear this item."),
+ A("Steadfast","armor",null,0,1,"While you wear this item, you have advantage on saving throws and ability checks made to avoid being pushed, pulled, or knocked Prone."),
+ A("Retaliating Ward","armor",null,0,2,"Usable {times} per short rest: when a creature within 5 feet of you hits you with a melee attack, you can use your reaction to deal {retal} {element} damage to it."),
+ A("Warding Aura","armor",null,1,2,"Usable {times} per short rest: when a creature you can see within 10 feet of you is hit by an attack, you can use your reaction to give it a +2 bonus to AC against that attack, potentially causing it to miss."),
+ A("Bulwark","armor",null,1,3,"Usable {times} per long rest: when a creature scores a critical hit against you, you can turn it into a normal hit."),
+ A("Last Stand","armor",null,2,3,"Once per long rest, when you are reduced to 0 hit points but not killed outright, you drop to 1 hit point instead."),
+ // ---- Melee weapon abilities ----
+ A("Cleaving Arc","weapon",["melee"],1,3,"Usable {times} per short rest: when you reduce a creature to 0 hit points with a melee attack made with this weapon, you can immediately make one more melee attack with it against a different creature within 5 feet of the first. This extra attack doesn't use your action and can't trigger Cleaving Arc."),
+ A("Hamstring","weapon",["melee"],0,2,"Usable {times} per short rest: when you hit a creature with this weapon, the target must succeed on a Constitution saving throw (DC {dc}) or have its Speed reduced by 10 feet until the end of its next turn."),
+ A("Disarming Strike","weapon",["melee"],0,2,"Usable {times} per short rest: when you hit a creature with this weapon, the target must succeed on a Strength saving throw (DC {dc}) or drop one object of your choice that it is holding. The object lands in the target's space."),
+ A("Sunderer","weapon",["melee"],0,1,"This weapon deals double damage to objects and structures. Usable {times} per short rest: when you hit a creature wearing armor or carrying a shield, its AC is reduced by 2 until the end of your next turn (this reduction doesn't stack)."),
+ A("Toppling Blow","weapon",["melee"],0,3,"Usable {times} per short rest: when you hit a Large or smaller creature with this weapon, the target must succeed on a Strength saving throw (DC {dc}) or have the Prone condition."),
+ A("Riposte","weapon",["melee"],0,3,"Usable {times} per short rest: when a creature within your reach misses you with a melee attack roll, you can use your reaction to make one melee attack against that creature with this weapon."),
+ A("Parrying Guard","weapon",["melee"],0,2,"Usable {times} per short rest: when a creature hits you with a melee attack roll while you wield this weapon, you can use your reaction to reduce the damage you take by {die} + your proficiency bonus."),
+ A("Vampiric Edge","weapon",["melee"],1,2,"Usable {times} per short rest: when you hit a creature that is not a construct or an undead with this weapon, you regain hit points equal to {die} + your proficiency bonus."),
+ // ---- Ranged and thrown weapon abilities ----
+ A("Seeking Shot","weapon",["ranged","thrown"],0,3,"Usable {times} per short rest: when you miss with an attack roll made with this weapon, you can reroll the attack roll and must use the new roll."),
+ A("Piercing Shot","weapon",["ranged","thrown"],0,2,"Usable {times} per short rest: when you make an attack with this weapon, the attack ignores half cover and three-quarters cover. If it hits, the target's resistance to this weapon's damage type is ignored for that hit."),
+ A("Volley","weapon",["ranged"],0,3,"Usable {times} per short rest: when you hit a creature with this weapon, you can make a second attack roll with it against a different creature within 10 feet of the first and within the weapon's range. On a hit, the second target takes the weapon's damage, but you don't add your ability modifier to it. The second attack uses one more piece of ammunition if the weapon needs it."),
+ A("Far Reach","weapon",["ranged"],0,1,"This weapon's normal range and long range are both increased by 50 percent (rounded to the nearest 5 feet)."),
+ A("Chain Throw","weapon",["thrown"],0,2,"Usable {times} per short rest: when you hit a creature with a thrown attack made with this weapon, one other creature of your choice within 10 feet of the target must succeed on a Dexterity saving throw (DC {dc}) or take damage equal to one roll of this weapon's damage die (no modifiers) of its normal damage type."),
+ // ---- Any weapon ----
+ A("Bane of Foes","weapon",null,0,2,"This weapon hungers for one creature type: {foe}. Once per turn, when you hit a creature of that type with this weapon, it takes an extra {die} damage of the weapon's damage type."),
+ A("Bloodscent","weapon",null,0,1,"Once per long rest, as a bonus action, choose a creature you can see. For 1 hour, you know the direction and approximate distance to that creature while it is on the same plane and within 1 mile, and you have advantage on Wisdom (Survival) checks made to track it."),
+ A("Dazzling Strike","weapon",null,0,3,"Usable {times} per long rest: when you hit a creature with this weapon, the target must succeed on a Constitution saving throw (DC {dc}) or have the Blinded condition until the end of your next turn."),
+ A("Dreadful Presence","weapon",null,0,3,"Once per long rest, as a bonus action while holding this weapon, each creature of your choice within 15 feet that can see the weapon must succeed on a Wisdom saving throw (DC {dc}) or have the Frightened condition until the end of your next turn."),
+ A("Swift Draw","weapon",null,0,1,"You can draw or stow this weapon without using your free object interaction, and you gain a +2 bonus to Initiative rolls while you are carrying it. This bonus doesn't stack with other Swift Draw items."),
+ A("Reaper's Toll","weapon",null,1,2,"Once per turn, when you reduce a creature to 0 hit points with this weapon, you gain temporary hit points equal to your proficiency bonus. They last for 1 minute."),
+ A("Edge of Fortune","weapon",null,2,3,"Attack rolls made with this weapon score a critical hit on a roll of 19 or 20 on the d20.")
 ];
 const traits=[
  {name:"Sentient Echo",flavor:"The item whispers impressions, memories, or warnings.",rule:"Once per long rest, when you roll Initiative while carrying the item, you have advantage on the roll. The whisper is audible only to you."},
- {name:"Hungry Rune",flavor:"The item demands a small offering or act of service from time to time.",rule:"After each long rest, the item must be fed before its elemental property works: as an action, consume materials worth {gp} gp (powdered gems, metal filings, or rare inks)."},
- {name:"Unstable Conduit",flavor:"Its magic flickers unpredictably when its power is used.",rule:"Whenever you use the item's elemental property, roll a d6. On a 1, you also take {die} {element} damage."},
+ {name:"Hungry Rune",flavor:"The item demands a small offering or act of service from time to time.",flaw:true,rule:"After each long rest, the item must be fed before its elemental property works: as an action, consume materials worth {gp} gp (powdered gems, metal filings, or rare inks)."},
+ {name:"Unstable Conduit",flavor:"Its magic flickers unpredictably when its power is used.",flaw:true,rule:"Whenever the item's elemental property triggers, roll a d6. On a 1, you also take {die} {element} damage."},
  {name:"Oathbound",flavor:"The item responds best when its bearer follows a particular vow.",rule:"Vow: {vow} While you have kept this vow since your last long rest, once per long rest you can add 1d4 to one attack roll made with the item or one saving throw made while wearing it. If you break the vow, you lose this benefit until you finish a long rest."},
  {name:"Marked by the Forge",flavor:"A visible arcane mark identifies the item and its maker.",rule:"The item bears the maker's sigil. A creature that studies it for 1 minute and succeeds on a DC {dc} Intelligence (Arcana or History) check learns who made it. As a bonus action, you can make the sigil shed dim light in a 5-foot radius or extinguish that light."},
  {name:"Elemental Resonance",flavor:"The item reacts to a particular elemental environment.",rule:"While you are {env}, the item's elemental die is {up} instead of {die}."},
  {name:"Old Memory",flavor:"The item carries a faint emotional echo from a previous owner.",rule:"The echo belongs to {prev}. Once per long rest, when you make a saving throw against the Frightened or Charmed condition, you have advantage on the save."},
  {name:"Unquiet",flavor:"The item hums or vibrates faintly near certain magical phenomena.",rule:"When a spell of 1st level or higher is cast within 30 feet of you, the item hums softly (audible within 10 feet) and you know which direction the casting came from, even if you can't see the caster. As a bonus action, you can still the hum for 1 minute."},
- {name:"Fragile Enchantment",flavor:"Its magic may temporarily falter after a particularly powerful use.",rule:"After you use the item's arcane ability, its elemental property can't be used until the end of your next turn."},
- {name:"Forge Mishap",flavor:"A flaw in the enchantment makes the item temperamental.",rule:"Once per long rest, when you roll a 1 on the d20 for an attack roll made with the item or a saving throw made while wearing it, the item's elemental property and arcane ability are suppressed until the end of your next turn."}
+ {name:"Fragile Enchantment",flavor:"Its magic may temporarily falter after a particularly powerful use.",flaw:true,needsAct:true,rule:"After you use the item's arcane ability, its elemental property doesn't work until the end of your next turn."},
+ {name:"Temperamental",flavor:"A flaw in the enchantment makes the item unreliable.",flaw:true,rule:"Once per long rest, when you roll a 1 on the d20 for an attack roll made with the item or a saving throw made while wearing it, the item's elemental property and arcane ability are suppressed until the end of your next turn."}
 ];
 const mishaps=[
  {name:"Telltale Glow",rule:"The item sheds dim light in a 5-foot radius while it is held or worn. The light can't be turned off, so the item can't be hidden in darkness."},
- {name:"Heavy Handed",rule:"The item weighs twice as much as normal."},
+ {name:"Heavy Handed",when:it=>!accessories.includes(it.type),rule:"The item weighs twice as much as normal."},
  {name:"Ringing Metal",rule:"The item rings audibly when used. While you wield or wear it, you have disadvantage on Dexterity (Stealth) checks."},
- {name:"Slow Attunement",rule:"Attuning to the item takes a full long rest of uninterrupted contact instead of a short rest."},
- {name:"Sputtering Magic",rule:"Whenever you use the item's elemental property, roll a d20. On a 1, the use is wasted and the property doesn't trigger."},
- {name:"Faint Backlash",rule:"The first time each day you use the item's elemental property, you take 1 {element} damage."},
- {name:"Shrill Discharge",rule:"Using the item's elemental property makes a loud crack that can be heard out to 100 feet, revealing your position."},
+ {name:"Slow Attunement",when:it=>it.attuned,rule:"Attuning to the item takes a full long rest of uninterrupted contact instead of a short rest."},
+ {name:"Sputtering Magic",rule:"Whenever the item's elemental property would trigger, roll a d20. On a 1, it doesn't trigger that time."},
+ {name:"Faint Backlash",rule:"The first time each day the item's elemental property triggers, you take {element} damage equal to your proficiency bonus."},
+ {name:"Shrill Discharge",rule:"Whenever the item's elemental property triggers, it makes a loud crack that can be heard out to 100 feet, revealing your position."},
  {name:"Needs Upkeep",rule:"Once per day, the item must be oiled or polished for 1 minute. Until you do, its elemental property doesn't work."}
 ];
 const fill=(t,c)=>t.replace(/\{(\w+)\}/g,(m,k)=>k in c?c[k]:m);
 function weaponCats(type){return rangedTypes.includes(type)?["ranged"]:thrownTypes.includes(type)?["melee","thrown"]:["melee"]}
 function abilityPool(kind,type,rIdx){const c=kind==="weapon"?weaponCats(type):[];return abilities.filter(a=>a.min<=rIdx&&(a.kind==="both"||a.kind===kind)&&(!a.needs||a.needs.some(n=>c.includes(n))))}
-function rollMishap(ctx){const i=Math.floor(Math.random()*mishaps.length),m=mishaps[i];return{n:i+1,name:m.name,rule:fill(m.rule,ctx)}}
-const preview={die:"[rarity die]",up:"[next die step]",dc:"[rarity DC]",times:"[uses by rarity]",gp:"[rarity cost]",foe:"[creature type chosen at forging]",vow:"[vow chosen at forging]",prev:"[previous owner]",env:"[environment for the chosen element]",element:"[chosen element]"};
-function tagLine(a){const p=[a.kind==="both"?"Weapon or armor":a.kind==="weapon"?"Weapon":"Armor"];if(a.needs)p.push(a.needs.join(" / ")+" only");if(a.min>0)p.push(rarities[a.min].name+" or higher");return p.join(" · ")}
+function pickAbility(pool,rName){const w=tierW[rName],by=[1,2,3].map(t=>pool.filter(a=>a.tier===t)),ws=by.map((g,i)=>g.length?w[i]:0),tot=ws.reduce((a,b)=>a+b,0);if(!tot)return pick(pool);let r=Math.random()*tot;for(let i=0;i<3;i++){if(r<ws[i])return pick(by[i]);r-=ws[i]}return pick(by.find(g=>g.length))}
+function rollMishap(ctx,it){const ok=mishaps.map((m,i)=>({m,i})).filter(x=>!x.m.when||x.m.when(it)),{m,i}=pick(ok);return{n:i+1,name:m.name,rule:fill(m.rule,ctx)}}
+function pickTrait(boonOnly,ab){const pool=traits.filter(t=>(!boonOnly||!t.flaw)&&(!t.needsAct||ab.act));if(boonOnly)return pick(pool);const flaws=pool.filter(t=>t.flaw),boons=pool.filter(t=>!t.flaw);return Math.random()<.25&&flaws.length?pick(flaws):pick(boons)}
+const preview={retal:"[retaliation dice by rarity]",die:"[rarity die]",up:"[next die step]",dc:"[rarity DC]",times:"[uses by rarity]",gp:"[rarity cost]",foe:"[creature type chosen at forging]",vow:"[vow chosen at forging]",prev:"[previous owner]",env:"[environment for the chosen element]",element:"[chosen element]"};
+function tagLine(a){const p=[tierName[a.tier],a.kind==="both"?"Weapon or armor":a.kind==="weapon"?"Weapon":"Armor, shield or accessory"];if(a.needs)p.push(a.needs.join(" / ")+" only");if(a.min>0)p.push(rarities[a.min].name+" or higher");return p.join(" · ")}
 function renderReference(){
- const wa=abilities.filter(a=>a.kind==="weapon"),ba=abilities.filter(a=>a.kind==="both");
+ const wa=abilities.filter(a=>a.kind==="weapon"),aa=abilities.filter(a=>a.kind==="armor"),ba=abilities.filter(a=>a.kind==="both");
  const row=a=>`<div class="item"><strong>${esc(a.name)}</strong><span class="tagline">${esc(tagLine(a))}</span>${esc(fill(a.desc,preview))}</div>`;
- $("ability-list").innerHTML=`<p class="hint">Bracketed values are filled in when the item is forged — see the scaling table under Rules. Weapon abilities that need a weapon style are only drawn for matching weapon types.</p><h3>Weapon abilities (${wa.length})</h3>${wa.map(row).join("")}<h3>Universal abilities · weapon or armor (${ba.length})</h3>${ba.map(row).join("")}`;
- $("trait-list").innerHTML=traits.map(t=>`<div class="item"><strong>${esc(t.name)}</strong><span class="flavor">${esc(t.flavor)}</span>${esc(fill(t.rule,preview))}</div>`).join("");
+ $("ability-list").innerHTML=`<p class="hint">Bracketed values are filled in when the item is forged — see the scaling table under Rules. Weapon abilities that need a weapon style are only drawn for matching weapon types.</p><h3>Weapon abilities (${wa.length})</h3>${wa.map(row).join("")}<h3>Armor, shield and accessory abilities (${aa.length})</h3>${aa.map(row).join("")}<h3>Universal abilities · weapon or armor (${ba.length})</h3>${ba.map(row).join("")}`;
+ $("trait-list").innerHTML=traits.map(t=>`<div class="item"><strong>${esc(t.name)}</strong><span class="tagline">${t.flaw?"Flaw":"Boon"}</span><span class="flavor">${esc(t.flavor)}</span>${esc(fill(t.rule,preview))}</div>`).join("");
  $("mishap-list").innerHTML=mishaps.map((m,i)=>`<div class="item"><strong>${i+1} · ${esc(m.name)}</strong>${esc(fill(m.rule,preview))}</div>`).join("");
  $("vow-list").innerHTML=vows.map(v=>`<div class="item">${esc(v)}</div>`).join("");
  $("env-list").innerHTML=Object.entries(envs).map(([k,v])=>`<div class="item"><strong>${esc(k[0].toUpperCase()+k.slice(1))}</strong>${esc(v)}</div>`).join("");
- $("scale-table").innerHTML=`<div class="scroll"><table class="tbl"><thead><tr><th>Rarity</th><th>Total range</th><th>Elemental die</th><th>Save DC</th><th>Uses</th><th>Feeding cost</th><th>Bonus chance</th></tr></thead><tbody>${rarities.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.min}–${r.max}</td><td>${esc(dice[r.name])}</td><td>${scaling[r.name].dc}</td><td>${esc(scaling[r.name].times)}</td><td>${scaling[r.name].gp} gp</td><td>${enchant[r.name].plus?Math.round(enchant[r.name].chance*100)+"% · +"+enchant[r.name].plus:"—"}</td></tr>`).join("")}</tbody></table></div>`;
+ $("scale-table").innerHTML=`<div class="scroll"><table class="tbl"><thead><tr><th>Rarity</th><th>Total range</th><th>Min. level</th><th>Materials · time</th><th>Elemental die</th><th>Save DC</th><th>Uses</th><th>Ability tiers (minor/mod./major)</th><th>Hungry Rune</th><th>Bonus chance</th></tr></thead><tbody>${rarities.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.min}–${r.max}</td><td>${levelReq[r.name]}</td><td>${fmtGp(craft[r.name].gp)} · ${craft[r.name].days} days</td><td>${esc(dice[r.name])}</td><td>${scaling[r.name].dc}</td><td>${esc(scaling[r.name].times)}</td><td>${tierW[r.name].join(" / ")}%</td><td>${scaling[r.name].gp} gp</td><td>${enchant[r.name].chance?Math.round(enchant[r.name].chance*100)+"% · weapon +"+enchant[r.name].w+", armor +"+enchant[r.name].a:"—"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function kindLabel(c){return c.kind==="armor"&&accessories.includes(c.type)?"accessory":c.kind}
 /* ===== Export the item card as a PNG (drawn on a canvas, works offline) ===== */
@@ -264,15 +333,14 @@ function cardToPng(c,img){
  const sign=n=>(n>=0?"+":"")+n;
  const blocks=[];
  const add=(title,body,kind,sub)=>blocks.push({title,body,kind,sub});
- if(c.rarityNote)blocks.push({note:c.rarityNote});
  if(c.enchant)add(`${c.enchant.name} · +${c.enchant.plus}`,c.enchant.desc,"good");
  add(`Elemental property · ${String(c.element).toUpperCase()}`,c.elementalEffect,"rule");
  add(`Arcane ability · ${c.ability.name}`,c.ability.desc,"plain");
  if(c.bonus)add(c.bonus.name,c.bonus.desc,"good");
  if(c.drawback)add(c.drawback.name,c.drawback.desc,"bad");
+ if(c.sponsor)add(c.sponsor.name,c.sponsor.desc,"rule");
  add(`Item trait · ${c.trait.name}`,c.trait.desc,"plain",c.trait.flavor);
- add("Forge result",c.quality,"plain");
- const chips=["d20: "+c.roll,"INT: "+sign(c.modifier),"Total: "+c.total,c.range?"Rarity range: "+c.range:"Rarity DC: "+c.dc];
+ const chips=[];
  if(c.attuned)chips.push("Requires attunement");
  const pass=(draw)=>{
   let y=PAD+8;
@@ -282,14 +350,14 @@ function cardToPng(c,img){
   const head=`${c.rarity} ${kindLabel(c)}`.toUpperCase();
   if(draw)ctx.fillText(head,PAD,y+14);if(draw)ctx.letterSpacing="0px";y+=30;
   text(c.name,font("bold",40),"#512d1c",PAD,INNER,46);
-  y+=2;text(`${c.type} · Forged ${new Date(c.created).toLocaleDateString()}`,font("normal",17,"italic"),"#765c40",PAD,INNER,24);
+  y+=2;text(`${c.type}${c.maker?" · "+c.maker:""} · Forged ${new Date(c.created).toLocaleDateString()}`,font("normal",17,"italic"),"#765c40",PAD,INNER,24);
   y+=14;
+  if(img){const IS=360;if(draw){ctx.drawImage(img,PAD,y,IS,IS);ctx.strokeStyle="#8c673c";ctx.lineWidth=2;ctx.strokeRect(PAD,y,IS,IS)}y+=IS+20}
   let x=PAD;const chipH=30;
   chips.forEach(t=>{ctx.font=font("normal",16);const w=ctx.measureText(t).width+22;if(x+w>PAD+INNER){x=PAD;y+=chipH+8}
    if(draw){ctx.fillStyle="rgba(255,245,223,.6)";ctx.fillRect(x,y,w,chipH);ctx.strokeStyle="#b08d5b";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,chipH-1);ctx.fillStyle="#382719";ctx.fillText(t,x+11,y+21)}
    x+=w+8});
-  y+=chipH+18;
-  if(img){const IS=360;if(draw){ctx.drawImage(img,PAD,y,IS,IS);ctx.strokeStyle="#8c673c";ctx.lineWidth=2;ctx.strokeRect(PAD,y,IS,IS)}y+=IS+20}
+  if(chips.length)y+=chipH+18;else y+=4;
   blocks.forEach(b=>{
    if(b.note){text(b.note,font("normal",15,"italic"),"#765c40",PAD,INNER,22);y+=10;return}
    const boxed=b.kind!=="plain";if(boxed)y+=8;const ix=PAD+(boxed?18:0),iw=INNER-(boxed?30:0),y0=y;
@@ -334,61 +402,111 @@ function saveCardPng(c,img){
 const IMAGE_DIR="images/",IMAGE_EXT=".jpg";
 const slugKey=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function imageUrl(c){return IMAGE_DIR+slugKey(c.type)+"_"+slugKey(c.element)+"_"+slugKey(c.rarity)+IMAGE_EXT}
+
 let current=null, vault=loadVault();
 function loadVault(){try{return JSON.parse(localStorage.getItem("arcaneForgeVault")||"[]")}catch{return []}}
 function persist(){try{localStorage.setItem("arcaneForgeVault",JSON.stringify(vault))}catch{alert("Device storage is unavailable or full. Export your collection as a backup.")}}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function roll(){ $("roll").value=1+Math.floor(Math.random()*20) }
-function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));if(id==="collection")renderVault()}
+function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));if(id==="collection")renderVault();if(id==="patronage")renderPatron()}
+let patron=loadPatron();
+function loadPatron(){const d={company:"",favor:0,sponsored:null,log:[],quest:null};try{return Object.assign(d,JSON.parse(localStorage.getItem("arcaneForgePatron")||"{}"))}catch{return d}}
+function savePatron(){try{localStorage.setItem("arcaneForgePatron",JSON.stringify(patron))}catch{}}
+function companyName(){return patron.company.trim()||"The Arcane Forge Company"}
+function rankNow(){let r=ranks[0];ranks.forEach(x=>{if(patron.favor>=x.min)r=x});return r}
+function adjustFavor(delta,reason){patron.favor=Math.max(0,patron.favor+delta);patron.log.unshift({t:new Date().toISOString(),delta,reason:reason||"Adjusted by the DM"});patron.log=patron.log.slice(0,100);savePatron();renderPatron();updateTarget()}
+function renderPatron(){
+ const r=rankNow(),i=ranks.indexOf(r),next=ranks[i+1];
+ if(document.activeElement!==$("company"))$("company").value=patron.company;
+ $("patron-status").innerHTML=`<div class="rulebox"><strong>${esc(companyName())} · ${esc(r.name)}</strong><br>Favor: ${patron.favor}${next?` · ${next.min-patron.favor} more for ${esc(next.name)}`:" · highest rank"}<br>${r.max<0?"The makers don't take commissions yet.":`The makers forge up to ${esc(rarities[r.max].name)} with +${r.mod}, at ${Math.round(r.disc*100)}% off materials.`}</div>
+ <div class="item"><strong>Sponsored first item</strong>${patron.sponsored?`Claimed: ${esc(patron.sponsored)}. <button class="btn" id="sponsor-reset" type="button">Make it available again</button>`:"Still available. Choose “Sponsored first item” under Rarity setting in the Forge tab."}</div>`;
+ const rs=$("sponsor-reset");if(rs)rs.addEventListener("click",()=>{patron.sponsored=null;savePatron();renderPatron();updateCost()});
+ const q=patron.quest;
+ $("quest").innerHTML=q?`<div class="item"><strong>Current commission · worth ${q.v} favor</strong>${esc(q.t)}<div class="actions"><button class="btn primary" id="quest-done" type="button">Completed (+${q.v})</button><button class="btn" id="quest-fail" type="button">Abandoned (−1)</button></div></div>`:'<div class="empty">No open commission.</div>';
+ if(q){$("quest-done").addEventListener("click",()=>{patron.quest=null;adjustFavor(q.v,"Commission completed: "+q.t)});$("quest-fail").addEventListener("click",()=>{patron.quest=null;adjustFavor(-1,"Commission abandoned: "+q.t)})}
+ $("favor-log").innerHTML=patron.log.length?patron.log.map(l=>`<div class="item"><strong>${l.delta>0?"+":""}${l.delta} favor</strong><span class="muted">${new Date(l.t).toLocaleDateString()}</span> ${esc(l.reason)}</div>`).join(""):'<div class="empty">No favor recorded yet.</div>';
+}
+function renderPatronStatic(){
+ $("favor-btns").innerHTML=[-3,-2,-1,1,2,3].map(v=>`<button class="btn" type="button" data-favor="${v}">${v>0?"+":"−"}${Math.abs(v)}</button>`).join("");
+ $("favor-btns").querySelectorAll("[data-favor]").forEach(b=>b.addEventListener("click",()=>{adjustFavor(Number(b.dataset.favor),$("favor-reason").value.trim());$("favor-reason").value=""}));
+ $("loss-list").innerHTML=losses.map((l,i)=>`<div class="item"><strong>${l.v} favor</strong>${esc(l.t)}<div class="actions"><button class="btn" type="button" data-loss="${i}">Apply</button></div></div>`).join("");
+ $("loss-list").querySelectorAll("[data-loss]").forEach(b=>b.addEventListener("click",()=>{const l=losses[Number(b.dataset.loss)];adjustFavor(l.v,l.t)}));
+ $("rank-table").innerHTML=`<div class="scroll"><table class="tbl"><thead><tr><th>Rank</th><th>Favor</th><th>Makers forge up to</th><th>Makers' modifier</th><th>Discount</th></tr></thead><tbody>${ranks.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.min}+</td><td>${r.max<0?"— (sponsored item only)":esc(rarities[r.max].name)}</td><td>${r.max<0?"—":"+"+r.mod}</td><td>${Math.round(r.disc*100)}%</td></tr>`).join("")}</tbody></table></div><p class="hint">The character level limit also applies to items the makers forge.</p>`;
+}
 function updateTypes(){const k=$("kind").value,opt=x=>`<option>${esc(x)}</option>`;$("type").innerHTML=k==="armor"?`<optgroup label="Armor and shield">${types.armor.filter(x=>!accessories.includes(x)).map(opt).join("")}</optgroup><optgroup label="Accessories">${accessories.map(opt).join("")}</optgroup>`:types[k].map(opt).join("")}
-function updateManual(){$("manual-wrap").classList.toggle("hidden",$("mode").value!=="manual")}
+function levelNow(){return Math.max(1,Math.min(20,Math.floor(Number($("level").value))||1))}
+function maxIdxFor(l){let m=0;rarities.forEach((r,i)=>{if(levelReq[r.name]<=l)m=i});return m}
+function updateTarget(){const l=levelNow(),m=$("mode").value==="patron"?Math.max(0,Math.min(maxIdxFor(l),rankNow().max)):maxIdxFor(l),prev=$("target").value,o=$("target").options,wasMax=!o.length||prev===o[o.length-1].value;$("target").innerHTML=rarities.slice(0,m+1).map(r=>`<option>${r.name}</option>`).join("");$("target").value=!wasMax&&rarities.slice(0,m+1).some(r=>r.name===prev)?prev:rarities[m].name;$("pb-val").textContent="+"+pbFor(l);updateCost()}
+function updateCost(){
+ const mode=$("mode").value,co=esc(companyName());let h;
+ if(mode==="sponsor")h=patron.sponsored?`<strong>Already claimed:</strong> ${esc(patron.sponsored)}. A DM can make it available again in the Patronage tab.`:`<strong>Free:</strong> sponsored by ${co}. The item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. It can be claimed once.`;
+ else if(mode==="patron"){const r=rankNow();if(r.max<0)h=`<strong>Not yet available:</strong> ${co} takes commissions from the Client rank (3 favor). The party has ${patron.favor} favor.`;else{const t=$("target").value,c=craft[t];h=`<strong>Cost of this commission:</strong> ${fmtGp(Math.round(c.gp*(1-r.disc)))} (${Math.round(r.disc*100)}% off) and ${c.days} days of waiting for ${esc(t)}. The makers roll d20 +${r.mod}; your Intelligence doesn't count.`}}
+ else{const auto=mode==="auto",r=auto?$("target").value:$("manual-rarity").value,c=craft[r];if(!c)return;h=`<strong>Cost of this attempt:</strong> ${fmtGp(c.gp)} in materials and ${c.days} days of work for ${esc(r)}.${auto?" Spent even if the forge produces a lower rarity.":""}`}
+ $("cost-hint").innerHTML=h}
+function updateManual(){const mode=$("mode").value;$("manual-wrap").classList.toggle("hidden",mode!=="manual");$("auto-wrap").classList.toggle("hidden",!(mode==="auto"||mode==="patron"));updateTarget()}
 function elementalEffect(kind,rarity,element){
  const die=dice[rarity];
  if(kind==="weapon") return `Once per turn, when you hit a creature with this weapon, the hit deals an additional ${die} ${element} damage. This extra damage is part of the weapon hit.`;
- return `Once per short rest, when you or a creature you can see within 5 feet of you takes ${element} damage, you can use your reaction while wearing or wielding this item to reduce that damage by ${die}.`;
+ if(rarities.findIndex(x=>x.name===rarity)<2) return `While you wear or wield this item, the first time each turn you take ${element} damage, that damage is reduced by ${die}. No reaction is needed.`;
+ return `While you wear or wield this item, you have resistance to ${element} damage. In addition, once per short rest, when a creature you can see within 5 feet of you takes ${element} damage, you can use your reaction to reduce that damage by ${die}.`;
 }
 function forge(){
  let d=$("auto-roll").checked?(roll(),Number($("roll").value)):Number($("roll").value);
  d=Math.max(1,Math.min(20,Number.isFinite(d)?d:1));
- const mod=Math.max(-5,Math.min(15,Number($("int-mod").value)||0)),total=d+mod;
- const auto=$("mode").value==="auto";
- let rarity,rarityNote="";
+ const lvl=levelNow(),pb=pbFor(lvl),usePb=$("use-pb").checked;
+ const mod=Math.max(-5,Math.min(15,Number($("int-mod").value)||0));let total=d+mod+(usePb?pb:0);
+ const mode=$("mode").value,auto=mode!=="manual",rank=rankNow(),co=companyName();
+ if(mode==="patron"&&rank.max<0){alert(`${co} doesn't take commissions yet. The party needs the Client rank (3 favor).`);return}
+ if(mode==="sponsor"&&patron.sponsored){alert("The sponsored first item has already been claimed.");return}
+ if(mode==="patron")total=d+rank.mod;
+ const maxIdx=mode==="patron"?Math.min(maxIdxFor(lvl),rank.max):maxIdxFor(lvl);
+ let rarity,rarityNote="",cost;
  if(auto){
+  const tIdx=mode==="sponsor"?2:Math.min(maxIdx,Math.max(0,rarities.findIndex(x=>x.name===$("target").value)));
   const ok=rarities.filter(x=>total>=x.min&&total<=x.max);
-  if(d===20){rarity=rarities[rarities.length-1];rarityNote="Natural 20 · Legendary is guaranteed."}
-  else if(ok.length){rarity=pick(ok);rarityNote=ok.length>1?`Total ${total} fits ${ok.map(x=>x.name).join(" and ")}; ${rarity.name} was drawn.`:`Total ${total} fits ${rarity.name}.`}
-  else{rarity=total<rarities[0].min?rarities[0]:rarities[rarities.length-1];rarityNote=`Total ${total} is outside every range, so ${rarity.name} applies.`}
- }else{rarity=rarities.find(x=>x.name===$("manual-rarity").value)||rarities[0];rarityNote="Rarity chosen manually by the DM."}
+  let rolled;
+  if(ok.length){rolled=pick(ok);rarityNote=ok.length>1?`Total ${total} fits ${ok.map(x=>x.name).join(" and ")}; ${rolled.name} was drawn.`:`Total ${total} fits ${rolled.name}.`}
+  else{rolled=total<rarities[0].min?rarities[0]:rarities[rarities.length-1];rarityNote=`Total ${total} is outside every range, so ${rolled.name} applies.`}
+  let idx=rarities.indexOf(rolled);
+  if(idx>tIdx){idx=tIdx;rarityNote+=` Materials were bought for ${rarities[tIdx].name}, so the item is ${rarities[tIdx].name}.`}
+  if(d===20&&mode==="sponsor"){if(Math.random()<sponsorVR){idx=3;rarityNote+=" Natural 20 · the sponsored item became Very Rare."}else{idx=2;rarityNote+=" Natural 20 · the sponsored item is Rare."}}
+  else if(d===20){const up=Math.min(idx+1,maxIdx);rarityNote+=up>idx?` Natural 20 · one step up to ${rarities[up].name}.`:` Natural 20 · already at the limit for level ${lvl}.`;idx=up}
+  rarity=rarities[idx];const base=craft[rarities[tIdx].name];cost=mode==="sponsor"?{gp:0,days:0}:mode==="patron"?{gp:Math.round(base.gp*(1-rank.disc)),days:base.days}:base;
+ }else{rarity=rarities.find(x=>x.name===$("manual-rarity").value)||rarities[0];rarityNote="Rarity chosen manually by the DM.";cost=craft[rarity.name]}
  const kind=$("kind").value,type=$("type").value,element=$("element").value;
  const rIdx=rarities.findIndex(x=>x.name===rarity.name),sc=scaling[rarity.name],dieNow=dice[rarity.name];
- const ctx={die:dieNow,up:stepUp[dieNow],dc:sc.dc,times:sc.times,gp:sc.gp,element,foe:pick(foes),vow:pick(vows),prev:pick(previous),env:envs[element]};
- let drawback=null,bonus=null,quality="Clean forging";
- if(d===1){quality="Natural 1 · Forge mishap";const m=rollMishap(ctx);drawback={name:"Forge Mishap · "+m.name,desc:"The item is still successfully created, but suffers a flaw (mishap table, d8 = "+m.n+"): "+m.rule}}
- else if(d===20){quality="Natural 20 · Exceptional enchantment";bonus={name:"Exceptional craftsmanship",desc:"The item gains a small extra benefit: once per long rest, its bearer can add 1d4 to one attack roll made with it (weapon), or one saving throw made while wearing it (armor). The decision is made after rolling but before the outcome is declared."}}
- else if(total<rarity.min){quality="Unsteady result";const m=rollMishap(ctx);drawback={name:"Unstable Enchantment · "+m.name,desc:"The item is created at the selected rarity, but its magic is temperamental (mishap table, d8 = "+m.n+"): "+m.rule}}
- const ab=pick(abilityPool(kind,type,rIdx)),tr=pick(traits);
- const ability={name:ab.name,desc:fill(ab.desc,ctx)},trait={name:tr.name,flavor:tr.flavor,desc:fill(tr.rule,ctx)};
+ const ctx={die:dieNow,up:stepUp[dieNow],dc:sc.dc,times:sc.times,gp:sc.gp,retal:sc.retal,element,foe:pick(foes),vow:pick(vows),prev:pick(previous),env:envs[element]};
  const en=enchant[rarity.name];let enchantBonus=null;
- if(en.plus&&Math.random()<en.chance){enchantBonus=kind==="weapon"?{name:"Honed Enchantment",plus:en.plus,desc:`You gain a +${en.plus} bonus to attack rolls and damage rolls made with this weapon.`}:{name:"Reinforced Enchantment",plus:en.plus,desc:`While you wear or wield this item, you gain a +${en.plus} bonus to Armor Class.`}}
- current={id:Date.now()+Math.random(),name:$("item-name").value.trim()||`${pick(names)} ${type} ${pick(suffix)}`,kind,type,rarity:rarity.name,element,roll:d,modifier:mod,total,range:rarity.min+"–"+rarity.max,rarityNote,mode:auto?"Automatic":"Manual",ability,trait,enchant:enchantBonus,bonus,drawback,quality,elementalEffect:elementalEffect(kind,rarity.name,element),attuned:["Rare","Very Rare","Legendary"].includes(rarity.name),created:new Date().toISOString()};
+ if(en.chance&&Math.random()<en.chance){enchantBonus=kind==="weapon"?{name:"Honed Enchantment",plus:en.w,desc:`You gain a +${en.w} bonus to attack rolls and damage rolls made with this weapon.`}:{name:"Reinforced Enchantment",plus:en.a,desc:`While you wear or wield this item, you gain a +${en.a} bonus to Armor Class. This doesn't stack with another Reinforced Enchantment: only the highest bonus applies.${accessories.includes(type)?" Because this is an accessory, it requires attunement.":""}`}}
+ const attuned=rIdx>=2||(!!enchantBonus&&kind==="armor"&&accessories.includes(type));
+ const ab=pickAbility(abilityPool(kind,type,rIdx),rarity.name);
+ let drawback=null,bonus=null,quality="Clean forging";
+ if(d===1){quality="Natural 1 · Forge mishap";const m=rollMishap(ctx,{type,attuned});drawback={name:"Forge Mishap · "+m.name,desc:"The item is still successfully created, but suffers a flaw (mishap table, entry "+m.n+"): "+m.rule}}
+ else if(d===20){quality="Natural 20 · Exceptional enchantment";bonus={name:"Exceptional craftsmanship",desc:"The item gains a small extra benefit: once per short rest, its bearer can add 1d4 to one attack roll made with it (weapon), or one saving throw made while wearing it (armor). The decision is made after rolling but before the outcome is declared."}}
+ else if(total<rarity.min){quality="Unsteady result";const m=rollMishap(ctx,{type,attuned});drawback={name:"Unstable Enchantment · "+m.name,desc:"The item is created at the selected rarity, but its magic is temperamental (mishap table, entry "+m.n+"): "+m.rule}}
+ const tr=pickTrait(d===20||!!drawback,ab);
+ const ability={name:ab.name,desc:fill(ab.desc,ctx)},trait={name:tr.name,flavor:tr.flavor,desc:fill(tr.rule,ctx)};
+ const sfx=pick(suffix);
+ const sponsor=mode==="sponsor"?{name:"Sponsor's clause",desc:`This item was sponsored by ${co}. It bears the makers' sigil openly, and its bearer reports to the makers on how it performs at least once a month. Selling or giving it away costs the party 3 favor.`}:null;
+ current={id:Date.now()+Math.random(),name:$("item-name").value.trim()||`${pick(names)} ${type}${sfx.startsWith(",")?"":" "}${sfx}`,kind,type,rarity:rarity.name,element,roll:d,modifier:mod+(usePb?pb:0),total,range:rarity.min+"–"+rarity.max,rarityNote,mode:{auto:"Automatic",manual:"Manual",patron:"Patronage",sponsor:"Sponsored"}[mode],maker:mode==="patron"?"Forged by "+co:mode==="sponsor"?"Sponsored by "+co:"",sponsor,cost:`${fmtGp(cost.gp)} · ${cost.days} days`,ability,trait,enchant:enchantBonus,bonus,drawback,quality,elementalEffect:elementalEffect(kind,rarity.name,element),attuned,created:new Date().toISOString()};
+ if(mode==="sponsor"){patron.sponsored=current.name;savePatron();updateCost();renderPatron()}
  renderCurrent();
 }
 function renderCurrent(){
  if(!current)return;const c=current;
  $("output").innerHTML=`<div class="parchment result" id="item-card">
  <div class="rarity">${esc(c.rarity)} ${esc(kindLabel(c))}</div><h2>${esc(c.name)}</h2>
- <div class="muted">${esc(c.type)} · Forged ${new Date(c.created).toLocaleDateString()}</div>
+ <div class="muted">${esc(c.type)}${c.maker?" · "+esc(c.maker):""} · Forged ${new Date(c.created).toLocaleDateString()}</div>
+ <!-- Roll details (d20, modifier, total, rarity range, materials, forge result) stay stored with the item but are not shown on the card. -->
  <img class="item-img" src="${esc(imageUrl(c))}" alt="${esc(c.rarity+" "+c.element+" "+c.type)}" style="display:none" onload="this.style.display=''" onerror="this.remove()">
- <div>${["d20: "+c.roll,"INT: "+(c.modifier>=0?"+":"")+c.modifier,"Total: "+c.total,(c.range?"Rarity range: "+c.range:"Rarity DC: "+c.dc)].map(x=>`<span class="stat">${esc(x)}</span>`).join("")}</div>
- ${c.rarityNote?`<div class="muted">${esc(c.rarityNote)}</div>`:""}
  ${c.enchant?`<div class="rulebox good"><strong>${esc(c.enchant.name)} · +${c.enchant.plus}</strong><br>${esc(c.enchant.desc)}</div>`:""}
  <div class="rulebox"><strong>Elemental property · ${esc(c.element.toUpperCase())}</strong><br>${esc(c.elementalEffect)}</div>
  <div class="item"><strong>Arcane ability · ${esc(c.ability.name)}</strong>${esc(c.ability.desc)}</div>
  ${c.bonus?`<div class="rulebox good"><strong>${esc(c.bonus.name)}</strong><br>${esc(c.bonus.desc)}</div>`:""}
+ ${c.sponsor?`<div class="rulebox"><strong>${esc(c.sponsor.name)}</strong><br>${esc(c.sponsor.desc)}</div>`:""}
  ${c.drawback?`<div class="rulebox bad"><strong>${esc(c.drawback.name)}</strong><br>${esc(c.drawback.desc)}</div>`:""}
  <div class="item"><strong>Item trait · ${esc(c.trait.name)}</strong>${c.trait.flavor?`<span class="flavor">${esc(c.trait.flavor)}</span>`:""}${esc(c.trait.desc)}</div>
- <div class="item"><strong>Forge result</strong>${esc(c.quality)}</div>
  <div class="inline-check"><input type="checkbox" id="attuned" ${c.attuned?"checked":""}><label for="attuned">Attuned</label></div>
  <div class="actions no-print"><button class="btn primary" id="save-btn">Save to collection</button><button class="btn" id="png-btn">Download as PNG</button><button class="btn" id="print-btn">Print</button></div></div>`;
  $("attuned").addEventListener("change",e=>current.attuned=e.target.checked);
@@ -402,12 +520,15 @@ function renderVault(){
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 $("kind").addEventListener("change",updateTypes);$("mode").addEventListener("change",updateManual);
+$("level").addEventListener("input",updateTarget);$("target").addEventListener("change",updateCost);$("manual-rarity").addEventListener("change",updateCost);
 $("roll-btn").addEventListener("click",roll);$("forge-btn").addEventListener("click",forge);
-$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(vault,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="arcane-forge-collection.json";a.click();URL.revokeObjectURL(url)});
+$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:2,vault,patron},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="arcane-forge-collection.json";a.click();URL.revokeObjectURL(url)});
 $("import-trigger").addEventListener("click",()=>$("import-file").click());
-$("import-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error("Expected a JSON array");vault=data.filter(x=>x&&x.name&&x.rarity);persist();renderVault();alert(`Imported ${vault.length} item(s).`)}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
+$("import-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const raw=JSON.parse(await f.text()),data=Array.isArray(raw)?raw:raw&&Array.isArray(raw.vault)?raw.vault:null;if(!data)throw Error("Expected an Arcane Forge collection file");vault=data.filter(x=>x&&x.name&&x.rarity);persist();renderVault();if(raw.patron){patron=Object.assign(loadPatron(),raw.patron);savePatron();renderPatron();updateManual()}alert(`Imported ${vault.length} item(s).`)}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
 $("manual-rarity").innerHTML=rarities.map(r=>`<option>${r.name}</option>`).join("");
-updateTypes();updateManual();renderReference();renderVault();
+$("company").addEventListener("input",()=>{patron.company=$("company").value;savePatron();updateCost();renderPatron()});
+$("quest-btn").addEventListener("click",()=>{if(patron.quest&&!confirm("Replace the current commission?"))return;patron.quest=pick(commissions);savePatron();renderPatron()});
+updateTypes();updateTarget();updateManual();renderReference();renderVault();renderPatronStatic();renderPatron();
 })();
 </script>
 </body>
