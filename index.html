@@ -93,9 +93,10 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 <p class="hint">The chosen element shapes the item's special effect.</p>
 <label for="item-name">Item name (optional)</label><input id="item-name" placeholder="A name worthy of legend…">
 <label for="mode">Rarity setting</label>
-<select id="mode"><option value="auto">Automatic — Intelligence determines rarity</option><option value="patron">Patronage — the makers forge it (needs favor)</option><option value="sponsor">Sponsored first item — free, once per party</option><option value="manual">Manual — DM rarity override</option></select>
+<select id="mode"><option value="auto">Automatic — Intelligence determines rarity</option><option value="patron">Patronage — the makers forge it (needs favor)</option><option value="sponsor">Sponsored first item — free, once per customer</option><option value="manual">Manual — DM rarity override</option></select>
 <label for="level">Character level</label><input id="level" type="number" min="1" max="20" value="5">
 <p class="hint">The level caps the rarity you can forge: Rare from level 5, Very Rare from level 11, Legendary from level 17.</p>
+<div id="customer-wrap" class="hidden"><label for="customer">Customer</label><select id="customer"></select><p class="hint">Patronage and the sponsored item are personal. Manage customers in the Patronage tab.</p></div>
 <div id="auto-wrap"><label for="target">Highest rarity to aim for</label><select id="target"></select><p class="hint">You buy materials for the rarity you aim for. The forge can never produce a higher rarity than this (except one step on a natural 20).</p></div>
 <div id="manual-wrap" class="hidden"><label for="manual-rarity">Chosen rarity</label><select id="manual-rarity"></select><p class="hint">The selected rarity is guaranteed; the check affects additional benefits and drawbacks.</p></div>
 <div class="rulebox" id="cost-hint"></div>
@@ -118,26 +119,31 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 
 <section id="patronage" class="tab">
 <div class="parchment panel"><h2>Patronage</h2>
-<p class="hint">The party can visit the makers behind the Arcane Forge. Their first item is sponsored. Keep the makers satisfied to earn favor: at higher ranks the makers forge better items for the party, at a discount.</p>
+<p class="hint">Characters can visit the makers behind the Arcane Forge. Each character's first item is sponsored. A character who keeps the makers satisfied earns personal favor: at higher ranks the makers forge better items for them, at a discount.</p>
 <label for="company">Company name</label><input id="company" placeholder="The Arcane Forge Company">
-<div id="patron-status"></div>
 </div>
+<div class="parchment panel"><h2>Customers</h2>
+<p class="hint">Favor, rank and the sponsored first item are personal. Add every character who visits the makers, then select one to manage.</p>
+<div class="grid" style="grid-template-columns:1fr auto"><input id="player-name" placeholder="Character name"><button class="btn" id="player-add" type="button">Add customer</button></div>
+<div id="player-list"></div>
+</div>
+<div class="parchment panel"><h2>Selected customer</h2><div id="patron-status"></div></div>
 <div class="parchment panel"><h2>Commissions</h2>
-<p class="hint">The makers ask the party for favors. Draw a commission, play it out at the table, then record the result.</p>
+<p class="hint">The makers ask the selected customer for a favor. Draw a commission, play it out at the table, then record the result.</p>
 <button class="btn" id="quest-btn" type="button">Draw a commission</button><div id="quest"></div>
 </div>
-<div class="parchment panel"><h2>Adjust favor</h2>
+<div class="parchment panel"><h2>Adjust favor of the selected customer</h2>
 <label for="favor-reason">Reason (optional)</label><input id="favor-reason" placeholder="For example: delivered the ore ahead of time">
 <div class="actions" id="favor-btns"></div>
 <h3>Ways to lose favor</h3><div id="loss-list"></div>
-<h3>History</h3><div id="favor-log"></div>
+<h3>Favor history of the selected customer</h3><div id="favor-log"></div>
 </div>
 <div class="parchment panel"><h2>Ranks</h2><div id="rank-table"></div></div>
 </section>
 <section id="collection" class="tab">
 <div class="parchment panel">
 <h2>Saved Creations</h2>
-<p class="hint">Your vault and the party's favor are stored on this device. Export a backup to move them to another device.</p>
+<p class="hint">Your vault and every customer's favor are stored on this device. Export a backup to move them to another device.</p>
 <div class="actions no-print"><button class="btn" id="export">Export collection JSON</button><button class="btn" id="import-trigger">Import collection JSON</button><input id="import-file" type="file" accept=".json,application/json" class="hidden"></div>
 <div id="saved-list"></div>
 </div>
@@ -161,8 +167,8 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 <p><strong>Natural 20:</strong> The item gains an exceptional bonus ability and moves one rarity step up, even past the rarity you aimed for, but never past your level limit.</p>
 <p><strong>Traits:</strong> Every item gets one trait. A natural 20, a natural 1 or an unsteady result always draws a beneficial trait (a flawed item already carries a mishap). Otherwise there is a 1 in 4 chance of a flawed trait.</p>
 <p><strong>Ability strength:</strong> Abilities come in three tiers: minor, moderate and major. Higher rarities draw more often from the stronger tiers (see the table), and Common items never draw a major ability.</p>
-<p><strong>Patronage:</strong> The party can earn favor with the makers behind the Forge (see the Patronage tab). From the Client rank on, the makers forge items for the party: they roll d20 + their own modifier instead of the party's Intelligence check, the rarity is capped by both the favor rank and the character level, and the materials are discounted.</p>
-<p><strong>Sponsored first item:</strong> Once per party, the makers sponsor an item for free. The party makes the Intelligence check as usual; the item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. The level limit doesn't apply. The item carries a sponsor's clause.</p>
+<p><strong>Patronage:</strong> Each character earns favor with the makers behind the Forge personally (see the Patronage tab). From the Client rank on, the makers forge items for that character: they roll d20 + their own modifier instead of the character's Intelligence check, the rarity is capped by both the favor rank and the character level, and the materials are discounted.</p>
+<p><strong>Sponsored first item:</strong> Once per customer, the makers sponsor an item for free. The character makes the Intelligence check as usual; the item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. The level limit doesn't apply. The item carries a sponsor's clause.</p>
 <p><strong>Elements:</strong> Force, psychic and radiant damage are rarely resisted. A DM may limit these elements to Rare or higher items.</p>
 <h3>Scaling by rarity</h3><div id="scale-table"></div>
 <p class="hint">Weapon abilities that require a weapon style (melee, ranged or thrown) are only drawn for matching weapon types. Armor, shields and accessories draw from the armor and universal abilities. Separately from traits, an item can roll an enchantment bonus: Honed Enchantment (a + to attack and damage rolls) on weapons, and Reinforced Enchantment (a + to AC) on armor, shields and accessories. The chance depends on the rarity (see the table), and Common items never receive one. Reinforced Enchantments don't stack: if you wear several, only the highest bonus applies. An accessory with a Reinforced Enchantment always requires attunement.</p>
@@ -411,21 +417,34 @@ function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function roll(){ $("roll").value=1+Math.floor(Math.random()*20) }
 function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));if(id==="collection")renderVault();if(id==="patronage")renderPatron()}
 let patron=loadPatron();
-function loadPatron(){const d={company:"",favor:0,sponsored:null,log:[],quest:null};try{return Object.assign(d,JSON.parse(localStorage.getItem("arcaneForgePatron")||"{}"))}catch{return d}}
+function newPlayer(name){return{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,favor:0,sponsored:null,log:[],quest:null,orders:[]}}
+function loadPatron(){const d={company:"",players:[],active:null};let o;try{o=JSON.parse(localStorage.getItem("arcaneForgePatron")||"{}")}catch{o={}}return migratePatron(Object.assign(d,o))}
+function migratePatron(o){if(!Array.isArray(o.players))o.players=[];if(("favor" in o)||("sponsored" in o)){if(o.favor||o.sponsored||(o.log&&o.log.length)){const pl=newPlayer("Party (before personal favor)");Object.assign(pl,{favor:o.favor||0,sponsored:o.sponsored||null,log:o.log||[],quest:o.quest||null});o.players.push(pl)}["favor","sponsored","log","quest"].forEach(k=>delete o[k])}o.players.forEach(pl=>{pl.log=pl.log||[];pl.orders=pl.orders||[]});if(!o.players.some(pl=>pl.id===o.active))o.active=o.players[0]?o.players[0].id:null;return o}
 function savePatron(){try{localStorage.setItem("arcaneForgePatron",JSON.stringify(patron))}catch{}}
 function companyName(){return patron.company.trim()||"The Arcane Forge Company"}
-function rankNow(){let r=ranks[0];ranks.forEach(x=>{if(patron.favor>=x.min)r=x});return r}
-function adjustFavor(delta,reason){patron.favor=Math.max(0,patron.favor+delta);patron.log.unshift({t:new Date().toISOString(),delta,reason:reason||"Adjusted by the DM"});patron.log=patron.log.slice(0,100);savePatron();renderPatron();updateTarget()}
+function P(){return patron.players.find(x=>x.id===patron.active)||null}
+function rankOf(pl){let r=ranks[0];if(pl)ranks.forEach(x=>{if(pl.favor>=x.min)r=x});return r}
+function rankNow(){return rankOf(P())}
+function selectPlayer(id){patron.active=id;savePatron();renderPatron();updateTarget()}
+function adjustFavor(delta,reason){const pl=P();if(!pl){alert("Add or select a customer first.");return}pl.favor=Math.max(0,pl.favor+delta);pl.log.unshift({t:new Date().toISOString(),delta,reason:reason||"Adjusted by the DM"});pl.log=pl.log.slice(0,100);savePatron();renderPatron();updateTarget()}
+function renderCustomerSelect(){$("customer").innerHTML=patron.players.length?patron.players.map(pl=>`<option value="${esc(pl.id)}">${esc(pl.name)} · ${esc(rankOf(pl).name)}</option>`).join(""):'<option value="">No customers yet</option>';$("customer").value=patron.active||""}
 function renderPatron(){
- const r=rankNow(),i=ranks.indexOf(r),next=ranks[i+1];
  if(document.activeElement!==$("company"))$("company").value=patron.company;
- $("patron-status").innerHTML=`<div class="rulebox"><strong>${esc(companyName())} · ${esc(r.name)}</strong><br>Favor: ${patron.favor}${next?` · ${next.min-patron.favor} more for ${esc(next.name)}`:" · highest rank"}<br>${r.max<0?"The makers don't take commissions yet.":`The makers forge up to ${esc(rarities[r.max].name)} with +${r.mod}, at ${Math.round(r.disc*100)}% off materials.`}</div>
- <div class="item"><strong>Sponsored first item</strong>${patron.sponsored?`Claimed: ${esc(patron.sponsored)}. <button class="btn" id="sponsor-reset" type="button">Make it available again</button>`:"Still available. Choose “Sponsored first item” under Rarity setting in the Forge tab."}</div>`;
- const rs=$("sponsor-reset");if(rs)rs.addEventListener("click",()=>{patron.sponsored=null;savePatron();renderPatron();updateCost()});
- const q=patron.quest;
- $("quest").innerHTML=q?`<div class="item"><strong>Current commission · worth ${q.v} favor</strong>${esc(q.t)}<div class="actions"><button class="btn primary" id="quest-done" type="button">Completed (+${q.v})</button><button class="btn" id="quest-fail" type="button">Abandoned (−1)</button></div></div>`:'<div class="empty">No open commission.</div>';
- if(q){$("quest-done").addEventListener("click",()=>{patron.quest=null;adjustFavor(q.v,"Commission completed: "+q.t)});$("quest-fail").addEventListener("click",()=>{patron.quest=null;adjustFavor(-1,"Commission abandoned: "+q.t)})}
- $("favor-log").innerHTML=patron.log.length?patron.log.map(l=>`<div class="item"><strong>${l.delta>0?"+":""}${l.delta} favor</strong><span class="muted">${new Date(l.t).toLocaleDateString()}</span> ${esc(l.reason)}</div>`).join(""):'<div class="empty">No favor recorded yet.</div>';
+ renderCustomerSelect();
+ $("player-list").innerHTML=patron.players.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Customer</th><th>Rank</th><th>Favor</th><th>Sponsored item</th><th>Services used</th><th></th></tr></thead><tbody>${patron.players.map(pl=>`<tr${pl.id===patron.active?' style="background:#d9c39488"':""}><td><strong>${esc(pl.name)}</strong></td><td>${esc(rankOf(pl).name)}</td><td>${pl.favor}</td><td>${pl.sponsored?"Claimed":"Available"}</td><td>${pl.orders.length}</td><td><button class="btn" type="button" data-select="${esc(pl.id)}">${pl.id===patron.active?"Selected":"Select"}</button> <button class="btn" type="button" data-remove="${esc(pl.id)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No customers yet. Add the first character who visits the makers.</div>';
+ $("player-list").querySelectorAll("[data-select]").forEach(b=>b.addEventListener("click",()=>selectPlayer(b.dataset.select)));
+ $("player-list").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{const pl=patron.players.find(x=>x.id===b.dataset.remove);if(!pl||!confirm(`Remove ${pl.name} and their favor history?`))return;patron.players=patron.players.filter(x=>x!==pl);if(patron.active===pl.id)patron.active=patron.players[0]?patron.players[0].id:null;savePatron();renderPatron();updateTarget()}));
+ const pl=P();
+ if(!pl){$("patron-status").innerHTML='<div class="empty">Select or add a customer to see their favor, commissions and history.</div>';$("quest").innerHTML="";$("favor-log").innerHTML="";return}
+ const r=rankOf(pl),i=ranks.indexOf(r),next=ranks[i+1];
+ $("patron-status").innerHTML=`<div class="rulebox"><strong>${esc(pl.name)} · ${esc(r.name)} of ${esc(companyName())}</strong><br>Favor: ${pl.favor}${next?` · ${next.min-pl.favor} more for ${esc(next.name)}`:" · highest rank"}<br>${r.max<0?"The makers don't take commissions from this customer yet.":`The makers forge up to ${esc(rarities[r.max].name)} with +${r.mod}, at ${Math.round(r.disc*100)}% off materials.`}</div>
+ <div class="item"><strong>Sponsored first item</strong>${pl.sponsored?`Claimed: ${esc(pl.sponsored)}. <button class="btn" id="sponsor-reset" type="button">Make it available again</button>`:"Still available. In the Forge tab, choose “Sponsored first item” and this customer."}</div>
+ <div class="item"><strong>Services used (${pl.orders.length})</strong>${pl.orders.length?pl.orders.map(o=>`<div class="muted">${new Date(o.t).toLocaleDateString()} · ${esc(o.service)} · ${esc(o.rarity)} · ${esc(o.item)} · ${esc(o.cost)}</div>`).join(""):'<span class="muted">None yet.</span>'}</div>`;
+ const rs=$("sponsor-reset");if(rs)rs.addEventListener("click",()=>{pl.sponsored=null;savePatron();renderPatron();updateCost()});
+ const q=pl.quest;
+ $("quest").innerHTML=q?`<div class="item"><strong>${esc(pl.name)}'s commission · worth ${q.v} favor</strong>${esc(q.t)}<div class="actions"><button class="btn primary" id="quest-done" type="button">Completed (+${q.v})</button><button class="btn" id="quest-fail" type="button">Abandoned (−1)</button></div></div>`:'<div class="empty">No open commission for this customer.</div>';
+ if(q){$("quest-done").addEventListener("click",()=>{pl.quest=null;adjustFavor(q.v,"Commission completed: "+q.t)});$("quest-fail").addEventListener("click",()=>{pl.quest=null;adjustFavor(-1,"Commission abandoned: "+q.t)})}
+ $("favor-log").innerHTML=pl.log.length?pl.log.map(l=>`<div class="item"><strong>${l.delta>0?"+":""}${l.delta} favor</strong><span class="muted">${new Date(l.t).toLocaleDateString()}</span> ${esc(l.reason)}</div>`).join(""):'<div class="empty">No favor recorded yet.</div>';
 }
 function renderPatronStatic(){
  $("favor-btns").innerHTML=[-3,-2,-1,1,2,3].map(v=>`<button class="btn" type="button" data-favor="${v}">${v>0?"+":"−"}${Math.abs(v)}</button>`).join("");
@@ -440,11 +459,12 @@ function maxIdxFor(l){let m=0;rarities.forEach((r,i)=>{if(levelReq[r.name]<=l)m=
 function updateTarget(){const l=levelNow(),m=$("mode").value==="patron"?Math.max(0,Math.min(maxIdxFor(l),rankNow().max)):maxIdxFor(l),prev=$("target").value,o=$("target").options,wasMax=!o.length||prev===o[o.length-1].value;$("target").innerHTML=rarities.slice(0,m+1).map(r=>`<option>${r.name}</option>`).join("");$("target").value=!wasMax&&rarities.slice(0,m+1).some(r=>r.name===prev)?prev:rarities[m].name;$("pb-val").textContent="+"+pbFor(l);updateCost()}
 function updateCost(){
  const mode=$("mode").value,co=esc(companyName());let h;
- if(mode==="sponsor")h=patron.sponsored?`<strong>Already claimed:</strong> ${esc(patron.sponsored)}. A DM can make it available again in the Patronage tab.`:`<strong>Free:</strong> sponsored by ${co}. The item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. It can be claimed once.`;
- else if(mode==="patron"){const r=rankNow();if(r.max<0)h=`<strong>Not yet available:</strong> ${co} takes commissions from the Client rank (3 favor). The party has ${patron.favor} favor.`;else{const t=$("target").value,c=craft[t];h=`<strong>Cost of this commission:</strong> ${fmtGp(Math.round(c.gp*(1-r.disc)))} (${Math.round(r.disc*100)}% off) and ${c.days} days of waiting for ${esc(t)}. The makers roll d20 +${r.mod}; your Intelligence doesn't count.`}}
+ const pl=P();if((mode==="sponsor"||mode==="patron")&&!pl)h="<strong>No customer selected:</strong> add a customer in the Patronage tab first.";
+ else if(mode==="sponsor")h=pl.sponsored?`<strong>${esc(pl.name)} already claimed it:</strong> ${esc(pl.sponsored)}. A DM can make it available again in the Patronage tab.`:`<strong>Free for ${esc(pl.name)}:</strong> sponsored by ${co}. The item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. It can be claimed once.`;
+ else if(mode==="patron"){const r=rankNow();if(r.max<0)h=`<strong>Not yet available:</strong> ${co} takes commissions from the Client rank (3 favor). ${esc(pl.name)} has ${pl.favor} favor.`;else{const t=$("target").value,c=craft[t];h=`<strong>Cost of ${esc(pl.name)}'s commission:</strong> ${fmtGp(Math.round(c.gp*(1-r.disc)))} (${Math.round(r.disc*100)}% off) and ${c.days} days of waiting for ${esc(t)}. The makers roll d20 +${r.mod}; your Intelligence doesn't count.`}}
  else{const auto=mode==="auto",r=auto?$("target").value:$("manual-rarity").value,c=craft[r];if(!c)return;h=`<strong>Cost of this attempt:</strong> ${fmtGp(c.gp)} in materials and ${c.days} days of work for ${esc(r)}.${auto?" Spent even if the forge produces a lower rarity.":""}`}
  $("cost-hint").innerHTML=h}
-function updateManual(){const mode=$("mode").value;$("manual-wrap").classList.toggle("hidden",mode!=="manual");$("auto-wrap").classList.toggle("hidden",!(mode==="auto"||mode==="patron"));updateTarget()}
+function updateManual(){const mode=$("mode").value;$("manual-wrap").classList.toggle("hidden",mode!=="manual");$("auto-wrap").classList.toggle("hidden",!(mode==="auto"||mode==="patron"));$("customer-wrap").classList.toggle("hidden",!(mode==="patron"||mode==="sponsor"));updateTarget()}
 function elementalEffect(kind,rarity,element){
  const die=dice[rarity];
  if(kind==="weapon") return `Once per turn, when you hit a creature with this weapon, the hit deals an additional ${die} ${element} damage. This extra damage is part of the weapon hit.`;
@@ -456,9 +476,10 @@ function forge(){
  d=Math.max(1,Math.min(20,Number.isFinite(d)?d:1));
  const lvl=levelNow(),pb=pbFor(lvl),usePb=$("use-pb").checked;
  const mod=Math.max(-5,Math.min(15,Number($("int-mod").value)||0));let total=d+mod+(usePb?pb:0);
- const mode=$("mode").value,auto=mode!=="manual",rank=rankNow(),co=companyName();
- if(mode==="patron"&&rank.max<0){alert(`${co} doesn't take commissions yet. The party needs the Client rank (3 favor).`);return}
- if(mode==="sponsor"&&patron.sponsored){alert("The sponsored first item has already been claimed.");return}
+ const mode=$("mode").value,auto=mode!=="manual",pl=P(),rank=rankOf(pl),co=companyName();
+ if((mode==="patron"||mode==="sponsor")&&!pl){alert("Add or select a customer in the Patronage tab first.");return}
+ if(mode==="patron"&&rank.max<0){alert(`${co} doesn't take commissions from ${pl.name} yet. They need the Client rank (3 favor).`);return}
+ if(mode==="sponsor"&&pl.sponsored){alert(`${pl.name} has already claimed their sponsored first item.`);return}
  if(mode==="patron")total=d+rank.mod;
  const maxIdx=mode==="patron"?Math.min(maxIdxFor(lvl),rank.max):maxIdxFor(lvl);
  let rarity,rarityNote="",cost;
@@ -488,9 +509,9 @@ function forge(){
  const tr=pickTrait(d===20||!!drawback,ab);
  const ability={name:ab.name,desc:fill(ab.desc,ctx)},trait={name:tr.name,flavor:tr.flavor,desc:fill(tr.rule,ctx)};
  const sfx=pick(suffix);
- const sponsor=mode==="sponsor"?{name:"Sponsor's clause",desc:`This item was sponsored by ${co}. It bears the makers' sigil openly, and its bearer reports to the makers on how it performs at least once a month. Selling or giving it away costs the party 3 favor.`}:null;
- current={id:Date.now()+Math.random(),name:$("item-name").value.trim()||`${pick(names)} ${type}${sfx.startsWith(",")?"":" "}${sfx}`,kind,type,rarity:rarity.name,element,roll:d,modifier:mod+(usePb?pb:0),total,range:rarity.min+"–"+rarity.max,rarityNote,mode:{auto:"Automatic",manual:"Manual",patron:"Patronage",sponsor:"Sponsored"}[mode],maker:mode==="patron"?"Forged by "+co:mode==="sponsor"?"Sponsored by "+co:"",sponsor,cost:`${fmtGp(cost.gp)} · ${cost.days} days`,ability,trait,enchant:enchantBonus,bonus,drawback,quality,elementalEffect:elementalEffect(kind,rarity.name,element),attuned,created:new Date().toISOString()};
- if(mode==="sponsor"){patron.sponsored=current.name;savePatron();updateCost();renderPatron()}
+ const sponsor=mode==="sponsor"?{name:"Sponsor's clause",desc:`This item was sponsored by ${co}. It bears the makers' sigil openly, and its bearer reports to the makers on how it performs at least once a month. Selling or giving it away costs ${pl.name} 3 favor.`}:null;
+ current={id:Date.now()+Math.random(),name:$("item-name").value.trim()||`${pick(names)} ${type}${sfx.startsWith(",")?"":" "}${sfx}`,kind,type,rarity:rarity.name,element,roll:d,modifier:mod+(usePb?pb:0),total,range:rarity.min+"–"+rarity.max,rarityNote,mode:{auto:"Automatic",manual:"Manual",patron:"Patronage",sponsor:"Sponsored"}[mode],maker:mode==="patron"?"Forged by "+co+" for "+pl.name:mode==="sponsor"?"Sponsored by "+co+" for "+pl.name:"",customer:pl&&(mode==="patron"||mode==="sponsor")?pl.name:"",sponsor,cost:`${fmtGp(cost.gp)} · ${cost.days} days`,ability,trait,enchant:enchantBonus,bonus,drawback,quality,elementalEffect:elementalEffect(kind,rarity.name,element),attuned,created:new Date().toISOString()};
+ if(mode==="sponsor"||mode==="patron"){if(mode==="sponsor")pl.sponsored=current.name;pl.orders.unshift({t:current.created,service:mode==="sponsor"?"Sponsored item":"Commissioned item",item:current.name,rarity:current.rarity,cost:mode==="sponsor"?"free":current.cost});savePatron();updateCost();renderPatron()}
  renderCurrent();
 }
 function renderCurrent(){
@@ -524,10 +545,13 @@ $("level").addEventListener("input",updateTarget);$("target").addEventListener("
 $("roll-btn").addEventListener("click",roll);$("forge-btn").addEventListener("click",forge);
 $("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:2,vault,patron},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="arcane-forge-collection.json";a.click();URL.revokeObjectURL(url)});
 $("import-trigger").addEventListener("click",()=>$("import-file").click());
-$("import-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const raw=JSON.parse(await f.text()),data=Array.isArray(raw)?raw:raw&&Array.isArray(raw.vault)?raw.vault:null;if(!data)throw Error("Expected an Arcane Forge collection file");vault=data.filter(x=>x&&x.name&&x.rarity);persist();renderVault();if(raw.patron){patron=Object.assign(loadPatron(),raw.patron);savePatron();renderPatron();updateManual()}alert(`Imported ${vault.length} item(s).`)}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
+$("import-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const raw=JSON.parse(await f.text()),data=Array.isArray(raw)?raw:raw&&Array.isArray(raw.vault)?raw.vault:null;if(!data)throw Error("Expected an Arcane Forge collection file");vault=data.filter(x=>x&&x.name&&x.rarity);persist();renderVault();if(raw.patron){patron=migratePatron(Object.assign({company:"",players:[],active:null},raw.patron));savePatron();renderPatron();updateManual()}alert(`Imported ${vault.length} item(s).`)}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
 $("manual-rarity").innerHTML=rarities.map(r=>`<option>${r.name}</option>`).join("");
 $("company").addEventListener("input",()=>{patron.company=$("company").value;savePatron();updateCost();renderPatron()});
-$("quest-btn").addEventListener("click",()=>{if(patron.quest&&!confirm("Replace the current commission?"))return;patron.quest=pick(commissions);savePatron();renderPatron()});
+$("quest-btn").addEventListener("click",()=>{const pl=P();if(!pl){alert("Add or select a customer first.");return}if(pl.quest&&!confirm("Replace the current commission?"))return;pl.quest=pick(commissions);savePatron();renderPatron()});
+$("player-add").addEventListener("click",()=>{const n=$("player-name").value.trim();if(!n)return;const pl=newPlayer(n);patron.players.push(pl);$("player-name").value="";selectPlayer(pl.id)});
+$("player-name").addEventListener("keydown",e=>{if(e.key==="Enter")$("player-add").click()});
+$("customer").addEventListener("change",()=>{if($("customer").value)selectPlayer($("customer").value)});
 updateTypes();updateTarget();updateManual();renderReference();renderVault();renderPatronStatic();renderPatron();
 })();
 </script>
