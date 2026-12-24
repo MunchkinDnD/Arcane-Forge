@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b2418">
+<meta name="color-scheme" content="light dark">
 <meta name="application-name" content="Arcane Forge">
 <meta name="description" content="An offline-friendly fantasy magic item forge for tabletop roleplaying games.">
 <title>Arcane Forge</title>
@@ -57,6 +58,31 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 .tbl th,.tbl td{border:1px solid #b99b6d;padding:5px 8px;text-align:left}
 .tbl th{background:#d9c39466}
 .badge{display:inline-block;background:#6e3a23;color:#fff0ce;padding:4px 8px;font-size:11px;letter-spacing:1px}
+@media screen and (prefers-color-scheme:dark){
+:root{--ink:#eadcc2;--ink-soft:#c9b391;--red:#e08a6a;--gold:#d6a75a;--green:#8fb27a;--shadow:rgba(0,0,0,.55)}
+body{background-color:#0f0b09}
+.parchment{background:linear-gradient(135deg,#2b2019,#231a14 60%,#1d1611);border-color:#5a4330;box-shadow:0 7px 24px var(--shadow),inset 0 0 35px rgba(0,0,0,.35)}
+.parchment:before{border-color:rgba(214,167,90,.18)}
+h1{color:#f0cf98}
+.panel h2{color:#eab676;border-bottom-color:#5a4330}.panel h3{color:#dca76c}
+nav button,.btn{background:linear-gradient(#3a2b20,#2a1f17);color:#f0dfc2;border-color:#6b4f36;box-shadow:0 2px 0 #120d0a}
+nav button.active,.btn.primary{background:linear-gradient(#9a4a2d,#6a301e);color:#fff2d6;border-color:#a4583a}
+input,select,textarea{background:#17110d;color:#eadcc2;border-color:#5e4632;box-shadow:inset 0 1px 3px #0008}
+input::placeholder{color:#8f7a5f}
+input[type=checkbox]{accent-color:#c06a43}
+.hint,.muted,.flavor{color:#b59d7c}
+.empty{color:#a8916f}
+.result{background:linear-gradient(135deg,#2f231b,#211812);border-color:#7a5a3a;box-shadow:inset 0 0 20px #0006}
+.result h2{color:#f3d5a2}
+.rarity,.tagline{color:#e0a861}
+.rulebox{background:#3a2c2266;border-left-color:#b7894a}.rulebox.bad{border-color:#c0533e}.rulebox.good{border-color:#7ea064}
+.stat{background:#1a130e88;border-color:#6b4f36}
+.item{border-top-color:#4a3828}.item strong{color:#f0c58a}
+.tbl th,.tbl td{border-color:#4a3828}.tbl th{background:#3a2c2266}.tbl tr.sel{background:#5a3f2a66}
+.item-img{border-color:#7a5a3a}
+footer{color:#8f7a5f}
+}
+.tbl tr.sel{background:#d9c39488}
 @media(max-width:560px){.shell{padding:10px 9px 35px}.grid{grid-template-columns:1fr}.panel{padding:14px}nav button{flex:1 1 28%;padding:9px 6px;font-size:13px}}
 @media print{body{background:white}.shell{max-width:none;padding:0}.no-print,header,nav,footer{display:none!important}.parchment,.result{box-shadow:none}.tab{display:none!important}#forge.tab{display:block!important}.result{break-inside:avoid}}
 </style>
@@ -166,12 +192,14 @@ footer{text-align:center;color:#d7bd8e;font-size:11px;padding:18px 5px}
 <p><strong>Unsteady result:</strong> If the check total is below the lower end of the item's rarity range (possible in manual mode, or with a total under 3), the item also suffers one result from the same mishap table.</p>
 <p><strong>Natural 20:</strong> The item gains an exceptional bonus ability and moves one rarity step up, even past the rarity you aimed for, but never past your level limit.</p>
 <p><strong>Traits:</strong> Every item gets one trait. A natural 20, a natural 1 or an unsteady result always draws a beneficial trait (a flawed item already carries a mishap). Otherwise there is a 1 in 4 chance of a flawed trait.</p>
+<p><strong>Recharge:</strong> Abilities assume about two short rests per long rest. Reactive defenses and save-or-suffer weapon riders recharge on a short rest. Spells, healing, guaranteed successes, teleports, invisibility and area effects recharge on a long rest. Tables that rarely take short rests can treat “per short rest” as “per long rest” and double the number of uses.</p>
+<p><strong>Item-linked abilities:</strong> Many abilities fit specific items: heavy, light, finesse or reach weapons, blades, blunt or piercing weapons, bows, crossbows and firearms, shields, armor by weight, and each accessory. Element-linked abilities include a spell matching the chosen element. These fitting abilities are three times as likely to be drawn as generic ones.</p>
 <p><strong>Ability strength:</strong> Abilities come in three tiers: minor, moderate and major. Higher rarities draw more often from the stronger tiers (see the table), and Common items never draw a major ability.</p>
 <p><strong>Patronage:</strong> Each character earns favor with the makers behind the Forge personally (see the Patronage tab). From the Client rank on, the makers forge items for that character: they roll d20 + their own modifier instead of the character's Intelligence check, the rarity is capped by both the favor rank and the character level, and the materials are discounted.</p>
 <p><strong>Sponsored first item:</strong> Once per customer, the makers sponsor an item for free. The character makes the Intelligence check as usual; the item is Common, Uncommon or Rare. A natural 20 makes it Rare, with a 50% chance of Very Rare. The level limit doesn't apply. The item carries a sponsor's clause.</p>
 <p><strong>Elements:</strong> Force, psychic and radiant damage are rarely resisted. A DM may limit these elements to Rare or higher items.</p>
 <h3>Scaling by rarity</h3><div id="scale-table"></div>
-<p class="hint">Weapon abilities that require a weapon style (melee, ranged or thrown) are only drawn for matching weapon types. Armor, shields and accessories draw from the armor and universal abilities. Separately from traits, an item can roll an enchantment bonus: Honed Enchantment (a + to attack and damage rolls) on weapons, and Reinforced Enchantment (a + to AC) on armor, shields and accessories. The chance depends on the rarity (see the table), and Common items never receive one. Reinforced Enchantments don't stack: if you wear several, only the highest bonus applies. An accessory with a Reinforced Enchantment always requires attunement.</p>
+<p class="hint">Weapon abilities that require a weapon style (melee, ranged or thrown) are only drawn for matching weapon types. Armor, shields and accessories draw from the armor and universal abilities, plus those for their specific type. Separately from traits, an item can roll an enchantment bonus: Honed Enchantment (a + to attack and damage rolls) on weapons, and Reinforced Enchantment (a + to AC) on armor, shields and accessories. The chance depends on the rarity (see the table), and Common items never receive one. Reinforced Enchantments don't stack: if you wear several, only the highest bonus applies. An accessory with a Reinforced Enchantment always requires attunement.</p>
 <div class="rulebox">Natural 1s and natural 20s are not automatic failures or successes on ordinary ability checks under standard 2024 rules. These special forge effects are optional homebrew.</div>
 <p class="hint">This is a homebrew crafting framework, not an official D&D crafting subsystem. Review the effects with your DM.</p>
 </div></section>
@@ -223,6 +251,36 @@ const scaling={Common:{dc:11,times:"once",gp:1,retal:"1d6"},Uncommon:{dc:12,time
 const enchant={Common:{chance:0,w:0,a:0},Uncommon:{chance:.2,w:1,a:1},Rare:{chance:.4,w:2,a:1},"Very Rare":{chance:.6,w:3,a:2},Legendary:{chance:.8,w:3,a:3}};
 const thrownTypes=["Dagger","Handaxe","Javelin","Light Hammer","Spear","Trident"];
 const rangedTypes=["Blowgun","Hand Crossbow","Heavy Crossbow","Longbow","Shortbow","Musket","Pistol"];
+/* Item tags: which item-specific abilities a type can draw (2024 weapon properties and damage types) */
+const typeTags={Club:["light","blunt"],Dagger:["light","finesse","piercing"],Greatclub:["blunt"],Handaxe:["light","blade"],Javelin:["piercing"],"Light Hammer":["light","blunt"],Mace:["blunt"],Quarterstaff:["blunt"],Sickle:["light","blade"],Spear:["piercing"],Battleaxe:["blade"],Flail:["blunt"],Glaive:["heavy","reach","blade"],Greataxe:["heavy","blade"],Greatsword:["heavy","blade"],Halberd:["heavy","reach","blade"],Lance:["heavy","reach","piercing"],Longsword:["blade"],Maul:["heavy","blunt"],Morningstar:["piercing"],Pike:["heavy","reach","piercing"],Rapier:["finesse","piercing"],Scimitar:["light","finesse","blade"],Shortsword:["light","finesse","piercing"],Trident:["piercing"],"War Pick":["piercing"],Warhammer:["blunt"],Whip:["finesse","reach","blade"],Blowgun:[],"Hand Crossbow":["light","crossbow"],"Heavy Crossbow":["heavy","crossbow"],Longbow:["heavy","bow"],Shortbow:["bow"],Musket:["firearm"],Pistol:["firearm"],
+ "Padded Armor":["light armor"],"Leather Armor":["light armor"],"Studded Leather":["light armor"],"Hide Armor":["medium armor"],"Chain Shirt":["medium armor"],"Scale Mail":["medium armor"],"Ring Mail":["heavy armor"],"Chain Mail":["heavy armor"],Shield:["shield"],Cloak:["cloak"],Amulet:["amulet"],Ring:["ring"],Bracers:["bracers"],Circlet:["circlet"]};
+/* Element spells by rarity (Uncommon, Rare, Very Rare, Legendary), from the 2024 Player's Handbook spell list */
+const elementSpells={
+ fire:["Burning Hands (1st level)","Scorching Ray (2nd level)","Fireball (3rd level)","Wall of Fire (4th level)"],
+ cold:["Ice Knife (1st level)","Ice Knife (cast at 2nd level)","Sleet Storm (3rd level)","Cone of Cold (5th level)"],
+ lightning:["Witch Bolt (1st level)","Witch Bolt (cast at 2nd level)","Lightning Bolt (3rd level)","Lightning Bolt (cast at 5th level)"],
+ thunder:["Thunderwave (1st level)","Shatter (2nd level)","Shatter (cast at 3rd level)","Destructive Wave (5th level)"],
+ acid:["Chromatic Orb, acid only (1st level)","Melf's Acid Arrow (2nd level)","Melf's Acid Arrow (cast at 3rd level)","Vitriolic Sphere (4th level)"],
+ poison:["Ray of Sickness (1st level)","Ray of Sickness (cast at 2nd level)","Stinking Cloud (3rd level)","Cloudkill (5th level)"],
+ radiant:["Guiding Bolt (1st level)","Moonbeam (2nd level)","Spirit Guardians, radiant only (3rd level)","Flame Strike (5th level)"],
+ necrotic:["Inflict Wounds (1st level)","Inflict Wounds (cast at 2nd level)","Vampiric Touch (3rd level)","Blight (4th level)"],
+ force:["Magic Missile (1st level)","Spiritual Weapon (2nd level)","Magic Missile (cast at 3rd level)","Bigby's Hand (5th level)"],
+ psychic:["Dissonant Whispers (1st level)","Phantasmal Force (2nd level)","Dissonant Whispers (cast at 3rd level)","Synaptic Static (5th level)"]
+};
+/* Elemental Surge rider per element */
+const surges={
+ fire:{save:"Dexterity",fx:"catch fire, taking {die} fire damage at the start of its next turn"},
+ cold:{save:"Constitution",fx:"have its Speed reduced by 15 feet until the end of its next turn"},
+ lightning:{save:"Constitution",fx:"be unable to take reactions until the start of its next turn"},
+ thunder:{save:"Strength",fx:"be pushed up to 10 feet away from you"},
+ acid:{save:"Dexterity",fx:"take a −2 penalty to its AC until the start of your next turn as its armor or hide corrodes"},
+ poison:{save:"Constitution",fx:"have the Poisoned condition until the end of its next turn"},
+ radiant:{save:"Constitution",fx:"be outlined in light: attack rolls against it have advantage until the start of your next turn, and it can't benefit from being Invisible"},
+ necrotic:{save:"Constitution",fx:"be unable to regain hit points until the start of your next turn"},
+ force:{save:"Strength",fx:"have the Prone condition if it is Large or smaller"},
+ psychic:{save:"Wisdom",fx:"have disadvantage on the next attack roll it makes before the end of its next turn"}
+};
+const slotFor={Common:1,Uncommon:1,Rare:2,"Very Rare":3,Legendary:4};
 const foes=["aberrations","beasts","celestials","constructs","dragons","elementals","fey","fiends","giants","humanoids","monstrosities","oozes","plants","undead"];
 const vows=[
  "Never attack a creature that has surrendered or is incapacitated.",
@@ -244,27 +302,47 @@ const envs={
  force:"within 30 feet of an active magical effect such as a ward, portal, or spell",
  psychic:"within 30 feet of a sleeping, charmed, or frightened creature"
 };
-const A=(name,kind,needs,min,tier,desc)=>({name,kind,needs,min,tier,desc,act:/Usable|Once per|per (short|long) rest|bonus action|reaction/i.test(desc)});
+const GENERIC=["melee","ranged","thrown"];
+const A=(name,kind,needs,min,tier,desc,el)=>({name,kind,needs,min,tier,desc,el:!!el,spec:!!el||!!(needs&&needs.some(n=>!GENERIC.includes(n))),act:/Usable|Once per|per (short|long) rest|bonus action|reaction/i.test(desc),rest:/per short rest/i.test(desc)?"Short rest":/per long rest/i.test(desc)?"Long rest":/once per turn/i.test(desc)?"Once per turn":"Always on"});
+/* Recharge rule of thumb: reactive defenses and save-or-suffer weapon riders recharge on a short rest;
+   spells, healing, guaranteed successes, teleports, invisibility and area effects recharge on a long rest. */
 const abilities=[
  // ---- Any weapon ----
  A("Keen Edge","weapon",null,0,2,"Usable {times} per short rest: when you hit a creature with this weapon, you can reroll the weapon's damage dice and use either total."),
  A("Returning","weapon",["thrown"],0,1,"When thrown, the weapon returns to its wielder's hand immediately after the attack."),
  A("Kindled Edge","weapon",null,0,1,"As a bonus action, speak the command word to make the weapon glow or go dark. While glowing, it sheds bright light in a 10-foot radius and dim light for another 10 feet, in a color matching its element."),
- A("Forceful","weapon",null,0,2,"Up to three times per long rest on a hit, push the target up to 10 feet away if it is Large or smaller."),
+ A("Forceful","weapon",null,0,2,"Usable {times} per short rest: when you hit a Large or smaller creature with this weapon, you can push it up to 10 feet away from you."),
  // ---- Universal: weapon or armor ----
  A("Guardian","both",null,0,2,"Once per short rest, when a creature you can see hits you with an attack, use your reaction to gain a +2 bonus to AC against that attack, potentially causing it to miss."),
- A("Spellward","both",null,0,2,"Once per long rest, when you fail a saving throw against a spell, you can add 1d4 to the save, potentially turning it into a success."),
- A("Shadowstep","both",null,0,2,"Once per short rest, as a bonus action in dim light or darkness, teleport up to 15 feet to an unoccupied space you can see."),
+ A("Spellward","both",null,0,2,"Once per short rest, when you fail a saving throw against a spell, you can add 1d4 to the save, potentially turning it into a success."),
+ A("Shadowstep","both",null,0,2,"Usable {times} per long rest: as a bonus action while you are in dim light or darkness, teleport up to 15 feet to an unoccupied space you can see that is also in dim light or darkness."),
  A("Whispering","both",null,0,1,"While holding the item, you can send a brief telepathic message to a creature attuned to it within 120 feet."),
  A("Lightbearer","both",null,0,1,"As a bonus action, cause the item to shed bright light in a 20-foot radius and dim light for another 20 feet, or extinguish it."),
  A("Mending","both",null,0,1,"The item can repair a nonmagical break or tear in an object it touches, provided the damage is no larger than 1 foot in any dimension."),
+ // ---- Element-linked ----
+ A("Elemental Spell","both",null,1,2,"Once per long rest, you can cast {spell} from this item without expending a spell slot or components. Use your own spell save DC and spell attack bonus, or DC {dc} and +{atk} if you have none. The spell recharges at dawn.",1),
+ A("Elemental Surge","weapon",null,0,2,"Usable {times} per short rest: when this weapon's elemental property deals {element} damage to a creature, the creature must succeed on a {save} saving throw (DC {dc}) or {surge}.",1),
+ A("Elemental Mantle","armor",null,2,3,"Once per long rest, as a bonus action, you wreathe yourself in {element} energy for 1 minute. Until it ends, you shed dim light in a 5-foot radius, and a creature within 5 feet of you that hits you with a melee attack takes {retal} {element} damage.",1),
  // ---- Armor, shield and accessory abilities ----
  A("Fleetfoot","armor",null,0,1,"Your walking Speed increases by 5 feet while you wear this item."),
  A("Steadfast","armor",null,0,1,"While you wear this item, you have advantage on saving throws and ability checks made to avoid being pushed, pulled, or knocked Prone."),
  A("Retaliating Ward","armor",null,0,2,"Usable {times} per short rest: when a creature within 5 feet of you hits you with a melee attack, you can use your reaction to deal {retal} {element} damage to it."),
  A("Warding Aura","armor",null,1,2,"Usable {times} per short rest: when a creature you can see within 10 feet of you is hit by an attack, you can use your reaction to give it a +2 bonus to AC against that attack, potentially causing it to miss."),
- A("Bulwark","armor",null,1,3,"Usable {times} per long rest: when a creature scores a critical hit against you, you can turn it into a normal hit."),
+ A("Bulwark","armor",null,1,3,"Usable {times} per short rest: when a creature scores a critical hit against you, you can use your reaction to turn it into a normal hit."),
  A("Last Stand","armor",null,2,3,"Once per long rest, when you are reduced to 0 hit points but not killed outright, you drop to 1 hit point instead."),
+ A("Shield Bash","armor",["shield"],0,2,"Usable {times} per short rest: when a creature within 5 feet of you misses you with a melee attack, you can use your reaction to force it to make a Strength saving throw (DC {dc}). On a failure, you push it 5 feet away from you or knock it Prone (your choice)."),
+ A("Spell Mirror","armor",["shield"],3,3,"Once per long rest, when a creature misses you with a spell attack, you can use your reaction to turn the spell back: make a new attack roll with the same bonus against the caster or another creature within 30 feet of you. On a hit, that creature suffers the spell's effects."),
+ A("Iron Hide","armor",["heavy armor"],0,2,"While you wear this armor, bludgeoning, piercing, and slashing damage you take from attacks is reduced by 1 (2 if the armor is Very Rare or higher)."),
+ A("Unyielding","armor",["heavy armor","medium armor"],1,2,"Usable {times} per short rest: when a creature tries to move you or knock you Prone against your will, you can use your reaction to stay where you are and on your feet."),
+ A("Fleet Step","armor",["light armor"],0,2,"Usable {times} per short rest: you can take the Disengage or Dash action as a bonus action while wearing this armor."),
+ A("Silent Weave","armor",["light armor","cloak"],0,1,"The item makes no sound, and you have advantage on Dexterity (Stealth) checks made to move silently while you wear it."),
+ A("Shroud of Shadows","armor",["cloak"],1,3,"Once per long rest, as a bonus action, you pull the cloak around you and gain the Invisible condition until the end of your next turn, or until you make an attack roll, deal damage, or cast a spell."),
+ A("Featherfall","armor",["cloak","amulet"],0,1,"Once per long rest, when you fall, you can use your reaction to slow your descent to 60 feet per round for 1 minute. You take no damage from the fall."),
+ A("Spell Recall","armor",["ring"],1,3,"Once per long rest, as a bonus action while wearing this ring, you can regain one expended spell slot of level {slot} or lower."),
+ A("Ward of Life","armor",["amulet"],0,2,"While you wear this amulet, you have advantage on death saving throws."),
+ A("Deflecting Bracers","armor",["bracers"],0,2,"Usable {times} per short rest: when a ranged attack hits you, you can use your reaction to reduce the damage by {die} + your proficiency bonus."),
+ A("Focused Mind","armor",["circlet"],0,2,"Usable {times} per long rest: when you fail a Constitution saving throw to maintain Concentration, you can choose to succeed instead."),
+ A("Mind Link","armor",["circlet"],0,1,"While you wear this circlet, you can communicate telepathically with any creature you can see within 30 feet that knows a language."),
  // ---- Melee weapon abilities ----
  A("Cleaving Arc","weapon",["melee"],1,3,"Usable {times} per short rest: when you reduce a creature to 0 hit points with a melee attack made with this weapon, you can immediately make one more melee attack with it against a different creature within 5 feet of the first. This extra attack doesn't use your action and can't trigger Cleaving Arc."),
  A("Hamstring","weapon",["melee"],0,2,"Usable {times} per short rest: when you hit a creature with this weapon, the target must succeed on a Constitution saving throw (DC {dc}) or have its Speed reduced by 10 feet until the end of its next turn."),
@@ -273,9 +351,21 @@ const abilities=[
  A("Toppling Blow","weapon",["melee"],0,3,"Usable {times} per short rest: when you hit a Large or smaller creature with this weapon, the target must succeed on a Strength saving throw (DC {dc}) or have the Prone condition."),
  A("Riposte","weapon",["melee"],0,3,"Usable {times} per short rest: when a creature within your reach misses you with a melee attack roll, you can use your reaction to make one melee attack against that creature with this weapon."),
  A("Parrying Guard","weapon",["melee"],0,2,"Usable {times} per short rest: when a creature hits you with a melee attack roll while you wield this weapon, you can use your reaction to reduce the damage you take by {die} + your proficiency bonus."),
- A("Vampiric Edge","weapon",["melee"],1,2,"Usable {times} per short rest: when you hit a creature that is not a construct or an undead with this weapon, you regain hit points equal to {die} + your proficiency bonus."),
+ A("Vampiric Edge","weapon",["melee"],1,2,"Usable {times} per long rest: when you hit a creature that is not a construct or an undead with this weapon, you regain hit points equal to {die} + your proficiency bonus."),
+ // ---- Item-specific weapon abilities ----
+ A("Executioner's Blow","weapon",["heavy"],2,3,"Once per long rest, when you hit a creature with this weapon, you can turn the hit into a critical hit."),
+ A("Sweeping Cleave","weapon",["blade"],0,2,"Usable {times} per short rest: when you hit a creature with a melee attack using this weapon, a different creature of your choice within 5 feet of the target takes damage equal to one roll of the weapon's damage die (no modifiers)."),
+ A("Bone Breaker","weapon",["blunt"],0,2,"Usable {times} per short rest: when you hit a creature with this weapon, it must succeed on a Constitution saving throw (DC {dc}) or have disadvantage on its next attack roll before the end of its next turn."),
+ A("Bleeding Edge","weapon",["blade"],0,2,"Usable {times} per short rest: when you hit a creature that has blood with this weapon, it bleeds, taking {die} slashing damage at the start of each of its turns for 1 minute. The bleeding stops if the creature regains hit points or a creature uses an action to make a DC {dc} Wisdom (Medicine) check on it."),
+ A("Impaling Thrust","weapon",["piercing"],0,2,"Usable {times} per short rest: when you hit a creature with a melee or thrown attack using this weapon, it must succeed on a Strength saving throw (DC {dc}) or have its Speed reduced to 0 until the start of your next turn."),
+ A("Twin Fang","weapon",["light"],1,2,"Usable {times} per short rest: when you make the extra attack of the Light property with this weapon, you can make it as part of the Attack action instead of as a Bonus Action."),
+ A("Precise Strikes","weapon",["finesse"],0,2,"Usable {times} per short rest: when you make an attack roll with this weapon, you can add {die} to the roll after seeing it but before knowing whether it hits."),
+ A("Long Guard","weapon",["reach"],1,3,"Usable {times} per short rest: when a creature enters your reach, you can use your reaction to make one melee attack against it with this weapon."),
+ A("Hunter's Bow","weapon",["bow"],0,2,"Usable {times} per long rest: you can cast Hunter's Mark through this bow without expending a spell slot. It still requires Concentration."),
+ A("Steady Aim","weapon",["crossbow"],0,2,"Usable {times} per short rest: as a bonus action, if you haven't moved this turn, you give yourself advantage on your next attack roll with this crossbow on this turn. Your Speed is 0 until the end of the turn."),
+ A("Thunderous Report","weapon",["firearm"],0,2,"Usable {times} per short rest: when you hit a creature with this firearm, it must succeed on a Constitution saving throw (DC {dc}) or have the Deafened condition and be pushed 5 feet away from you."),
  // ---- Ranged and thrown weapon abilities ----
- A("Seeking Shot","weapon",["ranged","thrown"],0,3,"Usable {times} per short rest: when you miss with an attack roll made with this weapon, you can reroll the attack roll and must use the new roll."),
+ A("Seeking Shot","weapon",["ranged","thrown"],0,3,"Usable {times} per long rest: when you miss with an attack roll made with this weapon, you can reroll the attack roll and must use the new roll."),
  A("Piercing Shot","weapon",["ranged","thrown"],0,2,"Usable {times} per short rest: when you make an attack with this weapon, the attack ignores half cover and three-quarters cover. If it hits, the target's resistance to this weapon's damage type is ignored for that hit."),
  A("Volley","weapon",["ranged"],0,3,"Usable {times} per short rest: when you hit a creature with this weapon, you can make a second attack roll with it against a different creature within 10 feet of the first and within the weapon's range. On a hit, the second target takes the weapon's damage, but you don't add your ability modifier to it. The second attack uses one more piece of ammunition if the weapon needs it."),
  A("Far Reach","weapon",["ranged"],0,1,"This weapon's normal range and long range are both increased by 50 percent (rounded to the nearest 5 feet)."),
@@ -290,10 +380,10 @@ const abilities=[
  A("Edge of Fortune","weapon",null,2,3,"Attack rolls made with this weapon score a critical hit on a roll of 19 or 20 on the d20.")
 ];
 const traits=[
- {name:"Sentient Echo",flavor:"The item whispers impressions, memories, or warnings.",rule:"Once per long rest, when you roll Initiative while carrying the item, you have advantage on the roll. The whisper is audible only to you."},
+ {name:"Sentient Echo",flavor:"The item whispers impressions, memories, or warnings.",rule:"Once per short rest, when you roll Initiative while carrying the item, you have advantage on the roll. The whisper is audible only to you."},
  {name:"Hungry Rune",flavor:"The item demands a small offering or act of service from time to time.",flaw:true,rule:"After each long rest, the item must be fed before its elemental property works: as an action, consume materials worth {gp} gp (powdered gems, metal filings, or rare inks)."},
  {name:"Unstable Conduit",flavor:"Its magic flickers unpredictably when its power is used.",flaw:true,rule:"Whenever the item's elemental property triggers, roll a d6. On a 1, you also take {die} {element} damage."},
- {name:"Oathbound",flavor:"The item responds best when its bearer follows a particular vow.",rule:"Vow: {vow} While you have kept this vow since your last long rest, once per long rest you can add 1d4 to one attack roll made with the item or one saving throw made while wearing it. If you break the vow, you lose this benefit until you finish a long rest."},
+ {name:"Oathbound",flavor:"The item responds best when its bearer follows a particular vow.",rule:"Vow: {vow} While you have kept this vow since your last long rest, once per short rest you can add 1d4 to one attack roll made with the item or one saving throw made while wearing it. If you break the vow, you lose this benefit until you finish a long rest."},
  {name:"Marked by the Forge",flavor:"A visible arcane mark identifies the item and its maker.",rule:"The item bears the maker's sigil. A creature that studies it for 1 minute and succeeds on a DC {dc} Intelligence (Arcana or History) check learns who made it. As a bonus action, you can make the sigil shed dim light in a 5-foot radius or extinguish that light."},
  {name:"Elemental Resonance",flavor:"The item reacts to a particular elemental environment.",rule:"While you are {env}, the item's elemental die is {up} instead of {die}."},
  {name:"Old Memory",flavor:"The item carries a faint emotional echo from a previous owner.",rule:"The echo belongs to {prev}. Once per long rest, when you make a saving throw against the Frightened or Charmed condition, you have advantage on the save."},
@@ -313,16 +403,19 @@ const mishaps=[
 ];
 const fill=(t,c)=>t.replace(/\{(\w+)\}/g,(m,k)=>k in c?c[k]:m);
 function weaponCats(type){return rangedTypes.includes(type)?["ranged"]:thrownTypes.includes(type)?["melee","thrown"]:["melee"]}
-function abilityPool(kind,type,rIdx){const c=kind==="weapon"?weaponCats(type):[];return abilities.filter(a=>a.min<=rIdx&&(a.kind==="both"||a.kind===kind)&&(!a.needs||a.needs.some(n=>c.includes(n))))}
-function pickAbility(pool,rName){const w=tierW[rName],by=[1,2,3].map(t=>pool.filter(a=>a.tier===t)),ws=by.map((g,i)=>g.length?w[i]:0),tot=ws.reduce((a,b)=>a+b,0);if(!tot)return pick(pool);let r=Math.random()*tot;for(let i=0;i<3;i++){if(r<ws[i])return pick(by[i]);r-=ws[i]}return pick(by.find(g=>g.length))}
+function itemTags(kind,type){return(kind==="weapon"?weaponCats(type):[]).concat(typeTags[type]||[])}
+function abilityPool(kind,type,rIdx){const c=itemTags(kind,type);return abilities.filter(a=>a.min<=rIdx&&(a.kind==="both"||a.kind===kind)&&(!a.needs||a.needs.some(n=>c.includes(n))))}
+function pickAbility(pool,rName){const w=tierW[rName],by=[1,2,3].map(t=>pool.filter(a=>a.tier===t)),ws=by.map((g,i)=>g.length?w[i]:0),tot=ws.reduce((a,b)=>a+b,0);if(!tot)return pickW(pool);let r=Math.random()*tot;for(let i=0;i<3;i++){if(r<ws[i])return pickW(by[i]);r-=ws[i]}return pickW(by.find(g=>g.length))}
+/* Item-specific and element-linked abilities are three times as likely as generic ones in the same tier */
+function pickW(list){const w=list.map(a=>a.spec?3:1),t=w.reduce((x,y)=>x+y,0);let r=Math.random()*t;for(let i=0;i<list.length;i++){if(r<w[i])return list[i];r-=w[i]}return list[list.length-1]}
 function rollMishap(ctx,it){const ok=mishaps.map((m,i)=>({m,i})).filter(x=>!x.m.when||x.m.when(it)),{m,i}=pick(ok);return{n:i+1,name:m.name,rule:fill(m.rule,ctx)}}
 function pickTrait(boonOnly,ab){const pool=traits.filter(t=>(!boonOnly||!t.flaw)&&(!t.needsAct||ab.act));if(boonOnly)return pick(pool);const flaws=pool.filter(t=>t.flaw),boons=pool.filter(t=>!t.flaw);return Math.random()<.25&&flaws.length?pick(flaws):pick(boons)}
-const preview={retal:"[retaliation dice by rarity]",die:"[rarity die]",up:"[next die step]",dc:"[rarity DC]",times:"[uses by rarity]",gp:"[rarity cost]",foe:"[creature type chosen at forging]",vow:"[vow chosen at forging]",prev:"[previous owner]",env:"[environment for the chosen element]",element:"[chosen element]"};
-function tagLine(a){const p=[tierName[a.tier],a.kind==="both"?"Weapon or armor":a.kind==="weapon"?"Weapon":"Armor, shield or accessory"];if(a.needs)p.push(a.needs.join(" / ")+" only");if(a.min>0)p.push(rarities[a.min].name+" or higher");return p.join(" · ")}
+const preview={spell:"[element spell by rarity]",atk:"[rarity attack bonus]",slot:"[spell slot level by rarity]",save:"[save for the element]",surge:"[effect for the element]",retal:"[retaliation dice by rarity]",die:"[rarity die]",up:"[next die step]",dc:"[rarity DC]",times:"[uses by rarity]",gp:"[rarity cost]",foe:"[creature type chosen at forging]",vow:"[vow chosen at forging]",prev:"[previous owner]",env:"[environment for the chosen element]",element:"[chosen element]"};
+function tagLine(a){const p=[tierName[a.tier],a.rest,a.kind==="both"?"Weapon or armor":a.kind==="weapon"?"Weapon":"Armor, shield or accessory"];if(a.el)p.push("Element-linked");if(a.needs)p.push(a.needs.join(" / ")+" only");if(a.min>0)p.push(rarities[a.min].name+" or higher");return p.join(" · ")}
 function renderReference(){
- const wa=abilities.filter(a=>a.kind==="weapon"),aa=abilities.filter(a=>a.kind==="armor"),ba=abilities.filter(a=>a.kind==="both");
+ const wa=abilities.filter(a=>a.kind==="weapon"&&!a.el),aa=abilities.filter(a=>a.kind==="armor"&&!a.el),ba=abilities.filter(a=>a.kind==="both"&&!a.el),ea=abilities.filter(a=>a.el);
  const row=a=>`<div class="item"><strong>${esc(a.name)}</strong><span class="tagline">${esc(tagLine(a))}</span>${esc(fill(a.desc,preview))}</div>`;
- $("ability-list").innerHTML=`<p class="hint">Bracketed values are filled in when the item is forged — see the scaling table under Rules. Weapon abilities that need a weapon style are only drawn for matching weapon types.</p><h3>Weapon abilities (${wa.length})</h3>${wa.map(row).join("")}<h3>Armor, shield and accessory abilities (${aa.length})</h3>${aa.map(row).join("")}<h3>Universal abilities · weapon or armor (${ba.length})</h3>${ba.map(row).join("")}`;
+ $("ability-list").innerHTML=`<p class="hint">Bracketed values are filled in when the item is forged — see the scaling table under Rules. Abilities marked “only” are drawn just for matching item types (weapon properties, damage types, armor weight or accessory). Item-specific and element-linked abilities are three times as likely as generic ones. Short-rest abilities are reactive defenses and weapon riders; spells, healing, guaranteed successes, teleports and invisibility recharge on a long rest.</p><h3>Element-linked abilities (${ea.length})</h3>${ea.map(row).join("")}<h3>Element spells by rarity</h3><div class="scroll"><table class="tbl"><thead><tr><th>Element</th>${rarities.slice(1).map(r=>`<th>${esc(r.name)}</th>`).join("")}</tr></thead><tbody>${Object.entries(elementSpells).map(([k,v])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td>${v.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><h3>Elemental Surge effects</h3>${Object.entries(surges).map(([k,v])=>`<div class="item"><strong>${esc(k[0].toUpperCase()+k.slice(1))} · ${esc(v.save)} save</strong>${esc(fill(v.fx,preview))}</div>`).join("")}<h3>Weapon abilities (${wa.length})</h3>${wa.map(row).join("")}<h3>Armor, shield and accessory abilities (${aa.length})</h3>${aa.map(row).join("")}<h3>Universal abilities · weapon or armor (${ba.length})</h3>${ba.map(row).join("")}`;
  $("trait-list").innerHTML=traits.map(t=>`<div class="item"><strong>${esc(t.name)}</strong><span class="tagline">${t.flaw?"Flaw":"Boon"}</span><span class="flavor">${esc(t.flavor)}</span>${esc(fill(t.rule,preview))}</div>`).join("");
  $("mishap-list").innerHTML=mishaps.map((m,i)=>`<div class="item"><strong>${i+1} · ${esc(m.name)}</strong>${esc(fill(m.rule,preview))}</div>`).join("");
  $("vow-list").innerHTML=vows.map(v=>`<div class="item">${esc(v)}</div>`).join("");
@@ -431,7 +524,7 @@ function renderCustomerSelect(){$("customer").innerHTML=patron.players.length?pa
 function renderPatron(){
  if(document.activeElement!==$("company"))$("company").value=patron.company;
  renderCustomerSelect();
- $("player-list").innerHTML=patron.players.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Customer</th><th>Rank</th><th>Favor</th><th>Sponsored item</th><th>Services used</th><th></th></tr></thead><tbody>${patron.players.map(pl=>`<tr${pl.id===patron.active?' style="background:#d9c39488"':""}><td><strong>${esc(pl.name)}</strong></td><td>${esc(rankOf(pl).name)}</td><td>${pl.favor}</td><td>${pl.sponsored?"Claimed":"Available"}</td><td>${pl.orders.length}</td><td><button class="btn" type="button" data-select="${esc(pl.id)}">${pl.id===patron.active?"Selected":"Select"}</button> <button class="btn" type="button" data-remove="${esc(pl.id)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No customers yet. Add the first character who visits the makers.</div>';
+ $("player-list").innerHTML=patron.players.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Customer</th><th>Rank</th><th>Favor</th><th>Sponsored item</th><th>Services used</th><th></th></tr></thead><tbody>${patron.players.map(pl=>`<tr${pl.id===patron.active?' class="sel"':""}><td><strong>${esc(pl.name)}</strong></td><td>${esc(rankOf(pl).name)}</td><td>${pl.favor}</td><td>${pl.sponsored?"Claimed":"Available"}</td><td>${pl.orders.length}</td><td><button class="btn" type="button" data-select="${esc(pl.id)}">${pl.id===patron.active?"Selected":"Select"}</button> <button class="btn" type="button" data-remove="${esc(pl.id)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No customers yet. Add the first character who visits the makers.</div>';
  $("player-list").querySelectorAll("[data-select]").forEach(b=>b.addEventListener("click",()=>selectPlayer(b.dataset.select)));
  $("player-list").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{const pl=patron.players.find(x=>x.id===b.dataset.remove);if(!pl||!confirm(`Remove ${pl.name} and their favor history?`))return;patron.players=patron.players.filter(x=>x!==pl);if(patron.active===pl.id)patron.active=patron.players[0]?patron.players[0].id:null;savePatron();renderPatron();updateTarget()}));
  const pl=P();
@@ -497,7 +590,7 @@ function forge(){
  }else{rarity=rarities.find(x=>x.name===$("manual-rarity").value)||rarities[0];rarityNote="Rarity chosen manually by the DM.";cost=craft[rarity.name]}
  const kind=$("kind").value,type=$("type").value,element=$("element").value;
  const rIdx=rarities.findIndex(x=>x.name===rarity.name),sc=scaling[rarity.name],dieNow=dice[rarity.name];
- const ctx={die:dieNow,up:stepUp[dieNow],dc:sc.dc,times:sc.times,gp:sc.gp,retal:sc.retal,element,foe:pick(foes),vow:pick(vows),prev:pick(previous),env:envs[element]};
+ const ctx={die:dieNow,up:stepUp[dieNow],dc:sc.dc,atk:sc.dc-8,times:sc.times,gp:sc.gp,retal:sc.retal,slot:slotFor[rarity.name],spell:elementSpells[element][Math.max(0,rIdx-1)],save:surges[element].save,surge:fill(surges[element].fx,{die:dieNow}),element,foe:pick(foes),vow:pick(vows),prev:pick(previous),env:envs[element]};
  const en=enchant[rarity.name];let enchantBonus=null;
  if(en.chance&&Math.random()<en.chance){enchantBonus=kind==="weapon"?{name:"Honed Enchantment",plus:en.w,desc:`You gain a +${en.w} bonus to attack rolls and damage rolls made with this weapon.`}:{name:"Reinforced Enchantment",plus:en.a,desc:`While you wear or wield this item, you gain a +${en.a} bonus to Armor Class. This doesn't stack with another Reinforced Enchantment: only the highest bonus applies.${accessories.includes(type)?" Because this is an accessory, it requires attunement.":""}`}}
  const attuned=rIdx>=2||(!!enchantBonus&&kind==="armor"&&accessories.includes(type));
