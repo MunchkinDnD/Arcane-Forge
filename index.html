@@ -117,7 +117,8 @@ footer{color:#8f7a5f}
 <option value="fire">Fire</option><option value="cold">Cold</option><option value="lightning">Lightning</option><option value="thunder">Thunder</option><option value="acid">Acid</option><option value="poison">Poison</option><option value="radiant">Radiant</option><option value="necrotic">Necrotic</option><option value="force">Force</option><option value="psychic">Psychic</option>
 </select>
 <p class="hint">The chosen element shapes the item's special effect.</p>
-<label for="item-name">Item name (optional)</label><input id="item-name" placeholder="A name worthy of legend…">
+<label for="item-name">Item name (optional)</label><input id="item-name" placeholder="Leave empty for a name from the Forge">
+<p class="hint">Left empty, the name follows from the item, its element, its rarity and its arcane ability.</p>
 <label for="mode">Rarity setting</label>
 <select id="mode"><option value="auto">Automatic — Intelligence determines rarity</option><option value="patron">Patronage — the makers forge it (needs favor)</option><option value="sponsor">Sponsored first item — free, once per customer</option><option value="manual">Manual — DM rarity override</option></select>
 <label for="level">Character level</label><input id="level" type="number" min="1" max="20" value="5">
@@ -191,6 +192,7 @@ footer{color:#8f7a5f}
 <p><strong>Natural 1:</strong> The item is still created but suffers a forge mishap from the mishap table (see Traits). Mishaps that can't affect the item, such as Slow Attunement on an item that needs no attunement, are rerolled.</p>
 <p><strong>Unsteady result:</strong> If the check total is below the lower end of the item's rarity range (possible in manual mode, or with a total under 3), the item also suffers one result from the same mishap table.</p>
 <p><strong>Natural 20:</strong> The item gains an exceptional bonus ability and moves one rarity step up, even past the rarity you aimed for, but never past your level limit.</p>
+<p><strong>Names:</strong> Every combination of item type, element and rarity has its own preset name (2,450 in total). The arcane ability adds the ending, such as “of Mending” (see the Abilities tab). A name you type yourself always takes precedence.</p>
 <p><strong>Traits:</strong> Every item gets one trait. A natural 20, a natural 1 or an unsteady result always draws a beneficial trait (a flawed item already carries a mishap). Otherwise there is a 1 in 4 chance of a flawed trait.</p>
 <p><strong>Recharge:</strong> Abilities assume about two short rests per long rest. Reactive defenses and save-or-suffer weapon riders recharge on a short rest. Spells, healing, guaranteed successes, teleports, invisibility and area effects recharge on a long rest. Tables that rarely take short rests can treat “per short rest” as “per long rest” and double the number of uses.</p>
 <p><strong>Item-linked abilities:</strong> Many abilities fit specific items: heavy, light, finesse or reach weapons, blades, blunt or piercing weapons, bows, crossbows and firearms, shields, armor by weight, and each accessory. Element-linked abilities include a spell matching the chosen element. These fitting abilities are three times as likely to be drawn as generic ones.</p>
@@ -244,8 +246,666 @@ const losses=[
  {v:-1,t:"Abandoning a commission"},
  {v:-1,t:"Ignoring the sponsor's clause (no report to the makers)"}
 ];
-const names=["Ashen","Starforged","Whispering","Dawnshard","Gloamsteel","Emberwake","Moonlit","Runebound","Stormglass","Oathkeeper","Duskwrought","Silvervein"];
-const suffix=[", Bound by the Vow","of Requiem","of the Sentinel","of Promise","of the Warden","of the Echo","of Grace","of Bane",", Bringer of Hope",", Keeper of a Legacy","of the First Flame","of Silent Stars"];
+/* Preset item names: 49 types x 10 elements x 5 rarities = 2,450. Order in each line: Common|Uncommon|Rare|Very Rare|Legendary. Edit any name here. */
+const presetNames={
+ "Club":{
+  fire:"Sooty Club|Flamekissed Cudgel|Flamewood|Blazing Skullcracker|Ignaroth, the Worldpyre Club",
+  cold:"Frosted Club|Icekissed Cudgel|Sleetwood|Arctic Skullcracker|Frigandrel, the Northwind Club",
+  lightning:"Static Club|Galvanic Cudgel|Tempestwood|Skyrending Skullcracker|Fulgystra, the Stormlord Club",
+  thunder:"Grumbling Club|Roarforged Cudgel|Boomwood|Earthshaking Skullcracker|Dundovar, the Titanvoice Club",
+  acid:"Stinging Club|Etchmarked Cudgel|Etchwood|Ravenous Skullcracker|Corrimir, the Ironbane Club",
+  poison:"Bitter Club|Nightshade Cudgel|Toxinwood|Festering Skullcracker|Vipathra, the Plaguebringer Club",
+  radiant:"Dawning Club|Sunkissed Cudgel|Starwood|Celestial Skullcracker|Soluzal, the Empyrean Club",
+  necrotic:"Withered Club|Shroudborn Cudgel|Cryptwood|Undying Skullcracker|Morgaroth, the Banshee Club",
+  force:"Pulsing Club|Arcanebound Cudgel|Pulsewood|Crushing Skullcracker|Arcandrel, the Eldritch Club",
+  psychic:"Uneasy Club|Memoryworn Cudgel|Feverwood|Delirious Skullcracker|Psylystra, the Dreamlord Club"
+ },
+ "Dagger":{
+  fire:"Singed Dagger|Ashforged Dirk|Pyrefang|Volcanic Heartseeker|Pyrandrel, the Salamander Dagger",
+  cold:"Rimed Dagger|Hoarfrost Dirk|Hailfang|Boreal Heartseeker|Nivalystra, the Everfrost Dagger",
+  lightning:"Flickering Dagger|Arcbound Dirk|Stormfang|Fulgurant Heartseeker|Voltovar, the Skybreaker Dagger",
+  thunder:"Booming Dagger|Bellwrought Dirk|Echofang|Reverberant Heartseeker|Tonimir, the Earthsplitter Dagger",
+  acid:"Sour Dagger|Acidwashed Dirk|Causticfang|Corroding Heartseeker|Vitrathra, the Devourer Dagger",
+  poison:"Mildewed Dagger|Hemlock Dirk|Blightfang|Virulent Heartseeker|Toxuzal, the Serpentking Dagger",
+  radiant:"Gleaming Dagger|Halobound Dirk|Gleamfang|Seraphic Heartseeker|Lumaroth, the Seraph Dagger",
+  necrotic:"Pallid Dagger|Tombkissed Dirk|Soulfang|Spectral Heartseeker|Necandrel, the Netherworld Dagger",
+  force:"Braced Dagger|Pulseheart Dirk|Magefang|Ethereal Heartseeker|Dynystra, the Unbreakable Dagger",
+  psychic:"Drowsy Dagger|Visionborn Dirk|Mindfang|Tormenting Heartseeker|Oneirovar, the Everdream Dagger"
+ },
+ "Greatclub":{
+  fire:"Smoldering Greatclub|Coalheart Bludgeon|Scorchoak|Searing Ogrebreaker|Vulcystra, the Phoenix Greatclub",
+  cold:"Shivering Greatclub|Chillforged Bludgeon|Frostoak|Frostbitten Ogrebreaker|Boralovar, the Frostwyrm Greatclub",
+  lightning:"Tingling Greatclub|Stormkissed Bludgeon|Boltoak|Voltaic Ogrebreaker|Zarimir, the Thunderbird Greatclub",
+  thunder:"Echoing Greatclub|Echobound Bludgeon|Roaroak|Roaring Ogrebreaker|Bromathra, the Mountainbreaker Greatclub",
+  acid:"Fizzing Greatclub|Verdigris Bludgeon|Rustoak|Dissolving Ogrebreaker|Azzuzal, the Primordial Greatclub",
+  poison:"Tainted Greatclub|Toadkissed Bludgeon|Hemlockoak|Noxious Ogrebreaker|Venaroth, the Manticore Greatclub",
+  radiant:"Blessed Greatclub|Starblessed Bludgeon|Gloryoak|Luminous Ogrebreaker|Aurandrel, the Everdawn Greatclub",
+  necrotic:"Gravedug Greatclub|Wraithmarked Bludgeon|Ghouloak|Cadaverous Ogrebreaker|Thanatystra, the Lichlord Greatclub",
+  force:"Sturdy Greatclub|Aetherwoven Bludgeon|Runeoak|Unstoppable Ogrebreaker|Vectovar, the Titanforged Greatclub",
+  psychic:"Pensive Greatclub|Riddlemarked Bludgeon|Dreamoak|Hypnotic Ogrebreaker|Mynimir, the Sphinx Greatclub"
+ },
+ "Handaxe":{
+  fire:"Cindery Handaxe|Sparkborn Hatchet|Embercut|Molten Limbcleaver|Caldovar, the Dragonflame Handaxe",
+  cold:"Icy Handaxe|Sleetworn Hatchet|Rimecut|Crystalline Limbcleaver|Skadimir, the Permafrost Handaxe",
+  lightning:"Charged Handaxe|Stormlit Hatchet|Sparkcut|Stormcalled Limbcleaver|Teshathra, the Stormdragon Handaxe",
+  thunder:"Rattling Handaxe|Boomwrought Hatchet|Quakecut|Resounding Limbcleaver|Khoruzal, the Doomdrum Handaxe",
+  acid:"Pitted Handaxe|Rustbitten Hatchet|Gallcut|Devouring Limbcleaver|Xularoth, the Oozelord Handaxe",
+  poison:"Sickly Handaxe|Viperbound Hatchet|Serpentcut|Pestilent Limbcleaver|Nathandrel, the Blacklotus Handaxe",
+  radiant:"Glowing Handaxe|Morningborn Hatchet|Morningcut|Solar Limbcleaver|Serystra, the Archangel Handaxe",
+  necrotic:"Moldering Handaxe|Duskwithered Hatchet|Gravecut|Necrotic Limbcleaver|Osrovar, the Doomgrave Handaxe",
+  force:"Runed Handaxe|Gravitic Hatchet|Spellcut|Sovereign Limbcleaver|Magnimir, the Worldanchor Handaxe",
+  psychic:"Restless Handaxe|Mindbound Hatchet|Nightmarecut|Mindrending Limbcleaver|Xarathra, the Mindshatter Handaxe"
+ },
+ "Javelin":{
+  fire:"Scorched Javelin|Kilnwrought Throwing Spear|Cinderdart|Incandescent Skypiercer|Surtimir, the Inferno Javelin",
+  cold:"Nipping Javelin|Frostbound Throwing Spear|Icedart|Polar Skypiercer|Ysmathra, the Icebound Javelin",
+  lightning:"Jolting Javelin|Sparkwoven Throwing Spear|Voltdart|Stormforged Skypiercer|Kerruzal, the Heavenbolt Javelin",
+  thunder:"Rumbling Javelin|Drumheart Throwing Spear|Rumbledart|Deafening Skypiercer|Bararoth, the Skyroar Javelin",
+  acid:"Etched Javelin|Bileforged Throwing Spear|Fumedart|Caustic Skypiercer|Lixandrel, the Dissolution Javelin",
+  poison:"Nettled Javelin|Adderborn Throwing Spear|Aspdart|Serpentine Skypiercer|Hydrystra, the Basilisk Javelin",
+  radiant:"Sunlit Javelin|Goldenlit Throwing Spear|Dawndart|Sanctified Skypiercer|Helovar, the Daystar Javelin",
+  necrotic:"Ghostly Javelin|Cryptborn Throwing Spear|Bonedart|Abyssal Skypiercer|Mortimir, the Soulreaper Javelin",
+  force:"Pressing Javelin|Runebound Throwing Spear|Arcanedart|Invincible Skypiercer|Gravathra, the Astral Javelin",
+  psychic:"Muttering Javelin|Dreamwoven Throwing Spear|Trancedart|Maddening Skypiercer|Hypnuzal, the Labyrinth Javelin"
+ },
+ "Light Hammer":{
+  fire:"Ashen Light Hammer|Emberlit Mallet|Blazemallet|Burning Knucklebreaker|Embrathra, the Everburning Light Hammer",
+  cold:"Snowbitten Light Hammer|Rimewrought Mallet|Snowmallet|Glacial Knucklebreaker|Geluzal, the Blizzard Light Hammer",
+  lightning:"Crackling Light Hammer|Boltmarked Mallet|Arcmallet|Electric Knucklebreaker|Brondaroth, the Maelstrom Light Hammer",
+  thunder:"Humming Light Hammer|Stormvoiced Mallet|Clarionmallet|Cataclysmic Knucklebreaker|Gondandrel, the Behemoth Light Hammer",
+  acid:"Corroded Light Hammer|Corrosive Mallet|Fumemallet|Acidic Knucklebreaker|Skorrystra, the Blackdragon Light Hammer",
+  poison:"Oozing Light Hammer|Thornblighted Mallet|Vipermallet|Baneful Knucklebreaker|Zissovar, the Hydra Light Hammer",
+  radiant:"Shining Light Hammer|Lanternheart Mallet|Sunmallet|Resplendent Knucklebreaker|Caelimir, the Sunsoul Light Hammer",
+  necrotic:"Hollow Light Hammer|Gravebound Mallet|Wraithmallet|Funereal Knucklebreaker|Kelmathra, the Dracolich Light Hammer",
+  force:"Taut Light Hammer|Spellwrought Mallet|Arcanemallet|Arcane Knucklebreaker|Kinuzal, the Leyline Light Hammer",
+  psychic:"Murmuring Light Hammer|Dreadwoven Mallet|Trancemallet|Hallucinatory Knucklebreaker|Ultharoth, the Oracle Light Hammer"
+ },
+ "Mace":{
+  fire:"Charred Mace|Cinderbound Scepter|Ashcrush|Infernal Helmcrusher|Brasuzal, the Hellforged Mace",
+  cold:"Chilled Mace|Snowborn Scepter|Glaciercrush|Frozen Helmcrusher|Hrimaroth, the Avalanche Mace",
+  lightning:"Sparking Mace|Skycharged Scepter|Flashcrush|Tempestuous Helmcrusher|Strixandrel, the Everstorm Mace",
+  thunder:"Droning Mace|Quakeborn Scepter|Pealcrush|Sonorous Helmcrusher|Rhumystra, the Worldshaker Mace",
+  acid:"Tarnished Mace|Fumebound Scepter|Bilecrush|Melting Helmcrusher|Eschrovar, the Steeldrinker Mace",
+  poison:"Weeping Mace|Toxic Scepter|Addercrush|Malignant Helmcrusher|Belarimir, the Wyvern Mace",
+  radiant:"Hallowed Mace|Dawnlit Scepter|Halocrush|Angelic Helmcrusher|Elarathra, the Heavenforged Mace",
+  necrotic:"Mournful Mace|Boneforged Scepter|Tombcrush|Sepulchral Helmcrusher|Vhaluzal, the Dracolich Mace",
+  force:"Weighted Mace|Wardforged Scepter|Aethercrush|Immovable Helmcrusher|Octaroth, the Juggernaut Mace",
+  psychic:"Dreaming Mace|Trancebound Scepter|Visioncrush|Oneiric Helmcrusher|Phrenandrel, the Phantasm Mace"
+ },
+ "Quarterstaff":{
+  fire:"Sooty Quarterstaff|Flamekissed Stave|Flamestaff|Blazing Wayfinder|Ignandrel, the Worldpyre Quarterstaff",
+  cold:"Frosted Quarterstaff|Icekissed Stave|Sleetstaff|Arctic Wayfinder|Frigystra, the Northwind Quarterstaff",
+  lightning:"Static Quarterstaff|Galvanic Stave|Tempeststaff|Skyrending Wayfinder|Fulgovar, the Stormlord Quarterstaff",
+  thunder:"Grumbling Quarterstaff|Roarforged Stave|Boomstaff|Earthshaking Wayfinder|Dundimir, the Titanvoice Quarterstaff",
+  acid:"Stinging Quarterstaff|Etchmarked Stave|Etchstaff|Ravenous Wayfinder|Corrathra, the Ironbane Quarterstaff",
+  poison:"Bitter Quarterstaff|Nightshade Stave|Toxinstaff|Festering Wayfinder|Vipuzal, the Plaguebringer Quarterstaff",
+  radiant:"Dawning Quarterstaff|Sunkissed Stave|Starstaff|Celestial Wayfinder|Solaroth, the Empyrean Quarterstaff",
+  necrotic:"Withered Quarterstaff|Shroudborn Stave|Cryptstaff|Undying Wayfinder|Morgandrel, the Banshee Quarterstaff",
+  force:"Pulsing Quarterstaff|Arcanebound Stave|Pulsestaff|Crushing Wayfinder|Arcystra, the Eldritch Quarterstaff",
+  psychic:"Uneasy Quarterstaff|Memoryworn Stave|Feverstaff|Delirious Wayfinder|Psylovar, the Dreamlord Quarterstaff"
+ },
+ "Sickle":{
+  fire:"Singed Sickle|Ashforged Reaping Hook|Pyrehook|Volcanic Harvester|Pyrystra, the Salamander Sickle",
+  cold:"Rimed Sickle|Hoarfrost Reaping Hook|Hailhook|Boreal Harvester|Nivalovar, the Everfrost Sickle",
+  lightning:"Flickering Sickle|Arcbound Reaping Hook|Stormhook|Fulgurant Harvester|Voltimir, the Skybreaker Sickle",
+  thunder:"Booming Sickle|Bellwrought Reaping Hook|Echohook|Reverberant Harvester|Tonathra, the Earthsplitter Sickle",
+  acid:"Sour Sickle|Acidwashed Reaping Hook|Caustichook|Corroding Harvester|Vitruzal, the Devourer Sickle",
+  poison:"Mildewed Sickle|Hemlock Reaping Hook|Blighthook|Virulent Harvester|Toxaroth, the Serpentking Sickle",
+  radiant:"Gleaming Sickle|Halobound Reaping Hook|Gleamhook|Seraphic Harvester|Lumandrel, the Seraph Sickle",
+  necrotic:"Pallid Sickle|Tombkissed Reaping Hook|Soulhook|Spectral Harvester|Necystra, the Netherworld Sickle",
+  force:"Braced Sickle|Pulseheart Reaping Hook|Magehook|Ethereal Harvester|Dynovar, the Unbreakable Sickle",
+  psychic:"Drowsy Sickle|Visionborn Reaping Hook|Mindhook|Tormenting Harvester|Oneirimir, the Everdream Sickle"
+ },
+ "Spear":{
+  fire:"Smoldering Spear|Coalheart War Spear|Scorchspear|Searing Linebreaker|Vulcovar, the Phoenix Spear",
+  cold:"Shivering Spear|Chillforged War Spear|Frostspear|Frostbitten Linebreaker|Boralimir, the Frostwyrm Spear",
+  lightning:"Tingling Spear|Stormkissed War Spear|Boltspear|Voltaic Linebreaker|Zarathra, the Thunderbird Spear",
+  thunder:"Echoing Spear|Echobound War Spear|Roarspear|Roaring Linebreaker|Bromuzal, the Mountainbreaker Spear",
+  acid:"Fizzing Spear|Verdigris War Spear|Rustspear|Dissolving Linebreaker|Azzaroth, the Primordial Spear",
+  poison:"Tainted Spear|Toadkissed War Spear|Hemlockspear|Noxious Linebreaker|Venandrel, the Manticore Spear",
+  radiant:"Blessed Spear|Starblessed War Spear|Gloryspear|Luminous Linebreaker|Aurystra, the Everdawn Spear",
+  necrotic:"Gravedug Spear|Wraithmarked War Spear|Ghoulspear|Cadaverous Linebreaker|Thanatovar, the Lichlord Spear",
+  force:"Sturdy Spear|Aetherwoven War Spear|Runespear|Unstoppable Linebreaker|Vectimir, the Titanforged Spear",
+  psychic:"Pensive Spear|Riddlemarked War Spear|Dreamspear|Hypnotic Linebreaker|Mynathra, the Sphinx Spear"
+ },
+ "Battleaxe":{
+  fire:"Cindery Battleaxe|Sparkborn War Axe|Emberaxe|Molten Shieldsplitter|Caldimir, the Dragonflame Battleaxe",
+  cold:"Icy Battleaxe|Sleetworn War Axe|Rimeaxe|Crystalline Shieldsplitter|Skadathra, the Permafrost Battleaxe",
+  lightning:"Charged Battleaxe|Stormlit War Axe|Sparkaxe|Stormcalled Shieldsplitter|Teshuzal, the Stormdragon Battleaxe",
+  thunder:"Rumbling Battleaxe|Boomwrought War Axe|Quakeaxe|Resounding Shieldsplitter|Khoraroth, the Doomdrum Battleaxe",
+  acid:"Pitted Battleaxe|Rustbitten War Axe|Gallaxe|Devouring Shieldsplitter|Xulandrel, the Oozelord Battleaxe",
+  poison:"Sickly Battleaxe|Viperbound War Axe|Serpentaxe|Pestilent Shieldsplitter|Nathystra, the Blacklotus Battleaxe",
+  radiant:"Glowing Battleaxe|Morningborn War Axe|Morningaxe|Solar Shieldsplitter|Serovar, the Archangel Battleaxe",
+  necrotic:"Moldering Battleaxe|Duskwithered War Axe|Graveaxe|Necrotic Shieldsplitter|Osrimir, the Doomgrave Battleaxe",
+  force:"Runed Battleaxe|Gravitic War Axe|Spellaxe|Sovereign Shieldsplitter|Magnathra, the Worldanchor Battleaxe",
+  psychic:"Restless Battleaxe|Mindbound War Axe|Nightmareaxe|Mindrending Shieldsplitter|Xaruzal, the Mindshatter Battleaxe"
+ },
+ "Flail":{
+  fire:"Scorched Flail|Kilnwrought War Flail|Cinderchain|Incandescent Bonethresher|Surtathra, the Inferno Flail",
+  cold:"Nipping Flail|Frostbound War Flail|Icechain|Polar Bonethresher|Ysmuzal, the Icebound Flail",
+  lightning:"Jolting Flail|Sparkwoven War Flail|Voltchain|Stormforged Bonethresher|Kerraroth, the Heavenbolt Flail",
+  thunder:"Rumbling Flail|Drumheart War Flail|Rumblechain|Deafening Bonethresher|Barandrel, the Skyroar Flail",
+  acid:"Etched Flail|Bileforged War Flail|Acidchain|Caustic Bonethresher|Lixystra, the Dissolution Flail",
+  poison:"Nettled Flail|Adderborn War Flail|Aspchain|Serpentine Bonethresher|Hydrovar, the Basilisk Flail",
+  radiant:"Sunlit Flail|Goldenlit War Flail|Dawnchain|Sanctified Bonethresher|Helimir, the Daystar Flail",
+  necrotic:"Ghostly Flail|Cryptborn War Flail|Bonechain|Abyssal Bonethresher|Mortathra, the Soulreaper Flail",
+  force:"Pressing Flail|Runebound War Flail|Wardchain|Invincible Bonethresher|Gravuzal, the Astral Flail",
+  psychic:"Muttering Flail|Dreamwoven War Flail|Dreadchain|Maddening Bonethresher|Hypnaroth, the Labyrinth Flail"
+ },
+ "Glaive":{
+  fire:"Ashen Glaive|Emberlit Bladestaff|Blazesweep|Burning Moonreaver|Embruzal, the Everburning Glaive",
+  cold:"Snowbitten Glaive|Rimewrought Bladestaff|Snowsweep|Glacial Moonreaver|Gelaroth, the Blizzard Glaive",
+  lightning:"Crackling Glaive|Boltmarked Bladestaff|Arcsweep|Electric Moonreaver|Brondandrel, the Maelstrom Glaive",
+  thunder:"Humming Glaive|Stormvoiced Bladestaff|Clarionsweep|Cataclysmic Moonreaver|Gondystra, the Behemoth Glaive",
+  acid:"Corroded Glaive|Corrosive Bladestaff|Fumesweep|Acidic Moonreaver|Skorrovar, the Blackdragon Glaive",
+  poison:"Oozing Glaive|Thornblighted Bladestaff|Vipersweep|Baneful Moonreaver|Zissimir, the Hydra Glaive",
+  radiant:"Shining Glaive|Lanternheart Bladestaff|Sunsweep|Resplendent Moonreaver|Caelathra, the Sunsoul Glaive",
+  necrotic:"Hollow Glaive|Gravebound Bladestaff|Wraithsweep|Funereal Moonreaver|Kelmuzal, the Nightwraith Glaive",
+  force:"Taut Glaive|Spellwrought Bladestaff|Arcanesweep|Arcane Moonreaver|Kinaroth, the Leyline Glaive",
+  psychic:"Murmuring Glaive|Dreadwoven Bladestaff|Trancesweep|Hallucinatory Moonreaver|Ulthandrel, the Oracle Glaive"
+ },
+ "Greataxe":{
+  fire:"Charred Greataxe|Cinderbound Reaver|Ashcleave|Infernal Giantcleaver|Brasaroth, the Hellforged Greataxe",
+  cold:"Chilled Greataxe|Snowborn Reaver|Glaciercleave|Frozen Giantcleaver|Hrimandrel, the Avalanche Greataxe",
+  lightning:"Sparking Greataxe|Skycharged Reaver|Flashcleave|Tempestuous Giantcleaver|Strixystra, the Everstorm Greataxe",
+  thunder:"Droning Greataxe|Quakeborn Reaver|Pealcleave|Sonorous Giantcleaver|Rhumovar, the Worldshaker Greataxe",
+  acid:"Tarnished Greataxe|Fumebound Reaver|Bilecleave|Melting Giantcleaver|Eschrimir, the Steeldrinker Greataxe",
+  poison:"Weeping Greataxe|Toxic Reaver|Addercleave|Malignant Giantcleaver|Belarathra, the Wyvern Greataxe",
+  radiant:"Hallowed Greataxe|Dawnlit Reaver|Halocleave|Angelic Giantcleaver|Elaruzal, the Heavenforged Greataxe",
+  necrotic:"Mournful Greataxe|Boneforged Reaver|Tombcleave|Sepulchral Giantcleaver|Vhalaroth, the Dracolich Greataxe",
+  force:"Weighted Greataxe|Wardforged Reaver|Aethercleave|Immovable Giantcleaver|Octandrel, the Juggernaut Greataxe",
+  psychic:"Dreaming Greataxe|Trancebound Reaver|Visioncleave|Oneiric Giantcleaver|Phrenystra, the Phantasm Greataxe"
+ },
+ "Greatsword":{
+  fire:"Sooty Greatsword|Flamekissed Claymore|Flamebrand|Blazing Warblade|Ignystra, the Worldpyre Greatsword",
+  cold:"Frosted Greatsword|Icekissed Claymore|Sleetbrand|Arctic Warblade|Frigovar, the Northwind Greatsword",
+  lightning:"Static Greatsword|Galvanic Claymore|Tempestbrand|Skyrending Warblade|Fulgimir, the Stormlord Greatsword",
+  thunder:"Grumbling Greatsword|Roarforged Claymore|Boombrand|Earthshaking Warblade|Dundathra, the Titanvoice Greatsword",
+  acid:"Stinging Greatsword|Etchmarked Claymore|Etchbrand|Ravenous Warblade|Corruzal, the Ironbane Greatsword",
+  poison:"Bitter Greatsword|Nightshade Claymore|Toxinbrand|Festering Warblade|Viparoth, the Plaguebringer Greatsword",
+  radiant:"Dawning Greatsword|Sunkissed Claymore|Starbrand|Celestial Warblade|Solandrel, the Empyrean Greatsword",
+  necrotic:"Withered Greatsword|Shroudborn Claymore|Cryptbrand|Undying Warblade|Morgystra, the Banshee Greatsword",
+  force:"Pulsing Greatsword|Arcanebound Claymore|Pulsebrand|Crushing Warblade|Arcovar, the Eldritch Greatsword",
+  psychic:"Uneasy Greatsword|Memoryworn Claymore|Feverbrand|Delirious Warblade|Psylimir, the Dreamlord Greatsword"
+ },
+ "Halberd":{
+  fire:"Singed Halberd|Ashforged Poleaxe|Pyrewatch|Volcanic Gatebreaker|Pyrovar, the Salamander Halberd",
+  cold:"Rimed Halberd|Hoarfrost Poleaxe|Hailwatch|Boreal Gatebreaker|Nivalimir, the Everfrost Halberd",
+  lightning:"Flickering Halberd|Arcbound Poleaxe|Stormwatch|Fulgurant Gatebreaker|Voltathra, the Skybreaker Halberd",
+  thunder:"Booming Halberd|Bellwrought Poleaxe|Echowatch|Reverberant Gatebreaker|Tonuzal, the Earthsplitter Halberd",
+  acid:"Sour Halberd|Acidwashed Poleaxe|Causticwatch|Corroding Gatebreaker|Vitraroth, the Devourer Halberd",
+  poison:"Mildewed Halberd|Hemlock Poleaxe|Blightwatch|Virulent Gatebreaker|Toxandrel, the Serpentking Halberd",
+  radiant:"Gleaming Halberd|Halobound Poleaxe|Gleamwatch|Seraphic Gatebreaker|Lumystra, the Seraph Halberd",
+  necrotic:"Pallid Halberd|Tombkissed Poleaxe|Soulwatch|Spectral Gatebreaker|Necovar, the Netherworld Halberd",
+  force:"Braced Halberd|Pulseheart Poleaxe|Magewatch|Ethereal Gatebreaker|Dynimir, the Unbreakable Halberd",
+  psychic:"Drowsy Halberd|Visionborn Poleaxe|Mindwatch|Tormenting Gatebreaker|Oneirathra, the Everdream Halberd"
+ },
+ "Lance":{
+  fire:"Smoldering Lance|Coalheart Cavalry Lance|Scorchlance|Searing Dragonpiercer|Vulcimir, the Phoenix Lance",
+  cold:"Shivering Lance|Chillforged Cavalry Lance|Frostlance|Frostbitten Dragonpiercer|Boralathra, the Frostwyrm Lance",
+  lightning:"Tingling Lance|Stormkissed Cavalry Lance|Boltlance|Voltaic Dragonpiercer|Zaruzal, the Thunderbird Lance",
+  thunder:"Echoing Lance|Echobound Cavalry Lance|Roarlance|Roaring Dragonpiercer|Bromaroth, the Mountainbreaker Lance",
+  acid:"Fizzing Lance|Verdigris Cavalry Lance|Rustlance|Dissolving Dragonpiercer|Azzandrel, the Primordial Lance",
+  poison:"Tainted Lance|Toadkissed Cavalry Lance|Hemlocklance|Noxious Dragonpiercer|Venystra, the Manticore Lance",
+  radiant:"Blessed Lance|Starblessed Cavalry Lance|Glorylance|Luminous Dragonpiercer|Aurovar, the Everdawn Lance",
+  necrotic:"Gravedug Lance|Wraithmarked Cavalry Lance|Gravelance|Cadaverous Dragonpiercer|Thanatimir, the Lichlord Lance",
+  force:"Sturdy Lance|Aetherwoven Cavalry Lance|Runelance|Unstoppable Dragonpiercer|Vectathra, the Titanforged Lance",
+  psychic:"Pensive Lance|Riddlemarked Cavalry Lance|Dreamlance|Hypnotic Dragonpiercer|Mynuzal, the Sphinx Lance"
+ },
+ "Longsword":{
+  fire:"Cindery Longsword|Sparkborn Knightblade|Emberblade|Molten Oathblade|Caldathra, the Dragonflame Longsword",
+  cold:"Icy Longsword|Sleetworn Knightblade|Rimeblade|Crystalline Oathblade|Skaduzal, the Permafrost Longsword",
+  lightning:"Charged Longsword|Stormlit Knightblade|Sparkblade|Stormcalled Oathblade|Tesharoth, the Stormdragon Longsword",
+  thunder:"Rattling Longsword|Boomwrought Knightblade|Quakeblade|Resounding Oathblade|Khorandrel, the Doomdrum Longsword",
+  acid:"Pitted Longsword|Rustbitten Knightblade|Gallblade|Devouring Oathblade|Xulystra, the Oozelord Longsword",
+  poison:"Sickly Longsword|Viperbound Knightblade|Serpentblade|Pestilent Oathblade|Nathovar, the Blacklotus Longsword",
+  radiant:"Glowing Longsword|Morningborn Knightblade|Morningblade|Solar Oathblade|Serimir, the Archangel Longsword",
+  necrotic:"Moldering Longsword|Duskwithered Knightblade|Graveblade|Necrotic Oathblade|Osrathra, the Doomgrave Longsword",
+  force:"Runed Longsword|Gravitic Knightblade|Spellblade|Sovereign Oathblade|Magnuzal, the Worldanchor Longsword",
+  psychic:"Restless Longsword|Mindbound Knightblade|Nightmareblade|Mindrending Oathblade|Xararoth, the Mindshatter Longsword"
+ },
+ "Maul":{
+  fire:"Scorched Maul|Kilnwrought Sledge|Cindermaul|Incandescent Wallbreaker|Surtuzal, the Inferno Maul",
+  cold:"Nipping Maul|Frostbound Sledge|Icemaul|Polar Wallbreaker|Ysmaroth, the Icebound Maul",
+  lightning:"Jolting Maul|Sparkwoven Sledge|Voltmaul|Stormforged Wallbreaker|Kerrandrel, the Heavenbolt Maul",
+  thunder:"Rumbling Maul|Drumheart Sledge|Rumblemaul|Deafening Wallbreaker|Barystra, the Skyroar Maul",
+  acid:"Etched Maul|Bileforged Sledge|Acidmaul|Caustic Wallbreaker|Lixovar, the Dissolution Maul",
+  poison:"Nettled Maul|Adderborn Sledge|Aspmaul|Serpentine Wallbreaker|Hydrimir, the Basilisk Maul",
+  radiant:"Sunlit Maul|Goldenlit Sledge|Dawnmaul|Sanctified Wallbreaker|Helathra, the Daystar Maul",
+  necrotic:"Ghostly Maul|Cryptborn Sledge|Bonemaul|Abyssal Wallbreaker|Mortuzal, the Soulreaper Maul",
+  force:"Pressing Maul|Runebound Sledge|Wardmaul|Invincible Wallbreaker|Gravaroth, the Astral Maul",
+  psychic:"Muttering Maul|Dreamwoven Sledge|Dreadmaul|Maddening Wallbreaker|Hypnandrel, the Labyrinth Maul"
+ },
+ "Morningstar":{
+  fire:"Ashen Morningstar|Emberlit Starmace|Blazespike|Burning Thornstar|Embraroth, the Hellforged Morningstar",
+  cold:"Snowbitten Morningstar|Rimewrought Starmace|Snowspike|Glacial Thornstar|Gelandrel, the Blizzard Morningstar",
+  lightning:"Crackling Morningstar|Boltmarked Starmace|Arcspike|Electric Thornstar|Brondystra, the Maelstrom Morningstar",
+  thunder:"Humming Morningstar|Stormvoiced Starmace|Clarionspike|Cataclysmic Thornstar|Gondovar, the Behemoth Morningstar",
+  acid:"Corroded Morningstar|Corrosive Starmace|Fumespike|Acidic Thornstar|Skorrimir, the Blackdragon Morningstar",
+  poison:"Oozing Morningstar|Thornblighted Starmace|Viperspike|Baneful Thornstar|Zissathra, the Hydra Morningstar",
+  radiant:"Hallowed Morningstar|Lanternheart Starmace|Sunspike|Resplendent Thornstar|Caeluzal, the Sunsoul Morningstar",
+  necrotic:"Hollow Morningstar|Gravebound Starmace|Wraithspike|Funereal Thornstar|Kelmaroth, the Nightwraith Morningstar",
+  force:"Taut Morningstar|Spellwrought Starmace|Arcanespike|Arcane Thornstar|Kinandrel, the Leyline Morningstar",
+  psychic:"Murmuring Morningstar|Dreadwoven Starmace|Trancespike|Hallucinatory Thornstar|Ulthystra, the Oracle Morningstar"
+ },
+ "Pike":{
+  fire:"Charred Pike|Cinderbound Longspear|Ashpoint|Infernal Chargebreaker|Brasandrel, the Hellforged Pike",
+  cold:"Chilled Pike|Snowborn Longspear|Glacierpoint|Frozen Chargebreaker|Hrimystra, the Avalanche Pike",
+  lightning:"Sparking Pike|Skycharged Longspear|Flashpoint|Tempestuous Chargebreaker|Strixovar, the Everstorm Pike",
+  thunder:"Droning Pike|Quakeborn Longspear|Pealpoint|Sonorous Chargebreaker|Rhumimir, the Worldshaker Pike",
+  acid:"Tarnished Pike|Fumebound Longspear|Bilepoint|Melting Chargebreaker|Eschrathra, the Steeldrinker Pike",
+  poison:"Weeping Pike|Toxic Longspear|Adderpoint|Malignant Chargebreaker|Belaruzal, the Wyvern Pike",
+  radiant:"Hallowed Pike|Dawnlit Longspear|Halopoint|Angelic Chargebreaker|Elararoth, the Heavenforged Pike",
+  necrotic:"Mournful Pike|Boneforged Longspear|Tombpoint|Sepulchral Chargebreaker|Vhalandrel, the Dracolich Pike",
+  force:"Weighted Pike|Wardforged Longspear|Aetherpoint|Immovable Chargebreaker|Octystra, the Juggernaut Pike",
+  psychic:"Dreaming Pike|Trancebound Longspear|Visionpoint|Oneiric Chargebreaker|Phrenovar, the Phantasm Pike"
+ },
+ "Rapier":{
+  fire:"Sooty Rapier|Flamekissed Estoc|Flameneedle|Blazing Duelblade|Ignovar, the Worldpyre Rapier",
+  cold:"Frosted Rapier|Icekissed Estoc|Sleetneedle|Arctic Duelblade|Frigimir, the Northwind Rapier",
+  lightning:"Static Rapier|Galvanic Estoc|Tempestneedle|Skyrending Duelblade|Fulgathra, the Stormlord Rapier",
+  thunder:"Grumbling Rapier|Roarforged Estoc|Boomneedle|Earthshaking Duelblade|Dunduzal, the Titanvoice Rapier",
+  acid:"Stinging Rapier|Etchmarked Estoc|Etchneedle|Ravenous Duelblade|Corraroth, the Ironbane Rapier",
+  poison:"Bitter Rapier|Nightshade Estoc|Blightneedle|Festering Duelblade|Vipandrel, the Plaguebringer Rapier",
+  radiant:"Dawning Rapier|Sunkissed Estoc|Starneedle|Celestial Duelblade|Solystra, the Empyrean Rapier",
+  necrotic:"Withered Rapier|Shroudborn Estoc|Cryptneedle|Undying Duelblade|Morgovar, the Banshee Rapier",
+  force:"Pulsing Rapier|Arcanebound Estoc|Pulseneedle|Crushing Duelblade|Arcimir, the Eldritch Rapier",
+  psychic:"Uneasy Rapier|Memoryworn Estoc|Feverneedle|Delirious Duelblade|Psylathra, the Dreamlord Rapier"
+ },
+ "Scimitar":{
+  fire:"Singed Scimitar|Ashforged Saber|Pyretalon|Volcanic Windslicer|Pyrimir, the Salamander Scimitar",
+  cold:"Rimed Scimitar|Hoarfrost Saber|Hailtalon|Boreal Windslicer|Nivalathra, the Everfrost Scimitar",
+  lightning:"Flickering Scimitar|Arcbound Saber|Stormtalon|Fulgurant Windslicer|Voltuzal, the Skybreaker Scimitar",
+  thunder:"Booming Scimitar|Bellwrought Saber|Echotalon|Reverberant Windslicer|Tonaroth, the Earthsplitter Scimitar",
+  acid:"Sour Scimitar|Acidwashed Saber|Caustictalon|Corroding Windslicer|Vitrandrel, the Devourer Scimitar",
+  poison:"Mildewed Scimitar|Hemlock Saber|Hemlocktalon|Virulent Windslicer|Toxystra, the Serpentking Scimitar",
+  radiant:"Gleaming Scimitar|Halobound Saber|Gleamtalon|Seraphic Windslicer|Lumovar, the Seraph Scimitar",
+  necrotic:"Pallid Scimitar|Tombkissed Saber|Soultalon|Spectral Windslicer|Necimir, the Netherworld Scimitar",
+  force:"Braced Scimitar|Pulseheart Saber|Magetalon|Ethereal Windslicer|Dynathra, the Unbreakable Scimitar",
+  psychic:"Drowsy Scimitar|Visionborn Saber|Mindtalon|Tormenting Windslicer|Oneiruzal, the Everdream Scimitar"
+ },
+ "Shortsword":{
+  fire:"Smoldering Shortsword|Coalheart Gladius|Scorchsting|Searing Swiftblade|Vulcathra, the Phoenix Shortsword",
+  cold:"Shivering Shortsword|Chillforged Gladius|Froststing|Frostbitten Swiftblade|Boraluzal, the Frostwyrm Shortsword",
+  lightning:"Tingling Shortsword|Stormkissed Gladius|Boltsting|Voltaic Swiftblade|Zararoth, the Thunderbird Shortsword",
+  thunder:"Echoing Shortsword|Echobound Gladius|Roarsting|Roaring Swiftblade|Bromandrel, the Mountainbreaker Shortsword",
+  acid:"Fizzing Shortsword|Verdigris Gladius|Ruststing|Dissolving Swiftblade|Azzystra, the Primordial Shortsword",
+  poison:"Tainted Shortsword|Toadkissed Gladius|Hemlocksting|Noxious Swiftblade|Venovar, the Manticore Shortsword",
+  radiant:"Blessed Shortsword|Starblessed Gladius|Glorysting|Luminous Swiftblade|Aurimir, the Everdawn Shortsword",
+  necrotic:"Gravedug Shortsword|Wraithmarked Gladius|Ghoulsting|Cadaverous Swiftblade|Thanatathra, the Lichlord Shortsword",
+  force:"Sturdy Shortsword|Aetherwoven Gladius|Runesting|Unstoppable Swiftblade|Vectuzal, the Titanforged Shortsword",
+  psychic:"Pensive Shortsword|Riddlemarked Gladius|Dreamsting|Hypnotic Swiftblade|Mynaroth, the Sphinx Shortsword"
+ },
+ "Trident":{
+  fire:"Cindery Trident|Sparkborn Harpoon|Emberprong|Molten Tidepiercer|Calduzal, the Dragonflame Trident",
+  cold:"Icy Trident|Sleetworn Harpoon|Rimeprong|Crystalline Tidepiercer|Skadaroth, the Permafrost Trident",
+  lightning:"Charged Trident|Stormlit Harpoon|Sparkprong|Stormcalled Tidepiercer|Teshandrel, the Stormdragon Trident",
+  thunder:"Rattling Trident|Boomwrought Harpoon|Quakeprong|Resounding Tidepiercer|Khorystra, the Doomdrum Trident",
+  acid:"Pitted Trident|Rustbitten Harpoon|Gallprong|Devouring Tidepiercer|Xulovar, the Oozelord Trident",
+  poison:"Sickly Trident|Viperbound Harpoon|Serpentprong|Pestilent Tidepiercer|Nathimir, the Blacklotus Trident",
+  radiant:"Glowing Trident|Morningborn Harpoon|Morningprong|Solar Tidepiercer|Serathra, the Archangel Trident",
+  necrotic:"Moldering Trident|Duskwithered Harpoon|Graveprong|Necrotic Tidepiercer|Osruzal, the Doomgrave Trident",
+  force:"Runed Trident|Gravitic Harpoon|Spellprong|Sovereign Tidepiercer|Magnaroth, the Worldanchor Trident",
+  psychic:"Restless Trident|Mindbound Harpoon|Nightmareprong|Mindrending Tidepiercer|Xarandrel, the Mindshatter Trident"
+ },
+ "War Pick":{
+  fire:"Scorched War Pick|Kilnwrought Crowbill|Cinderbeak|Incandescent Platepiercer|Surtaroth, the Inferno War Pick",
+  cold:"Nipping War Pick|Frostbound Crowbill|Icebeak|Polar Platepiercer|Ysmandrel, the Icebound War Pick",
+  lightning:"Jolting War Pick|Sparkwoven Crowbill|Voltbeak|Stormforged Platepiercer|Kerrystra, the Heavenbolt War Pick",
+  thunder:"Rumbling War Pick|Drumheart Crowbill|Rumblebeak|Deafening Platepiercer|Barovar, the Skyroar War Pick",
+  acid:"Etched War Pick|Bileforged Crowbill|Acidbeak|Caustic Platepiercer|Liximir, the Dissolution War Pick",
+  poison:"Nettled War Pick|Adderborn Crowbill|Aspbeak|Serpentine Platepiercer|Hydrathra, the Basilisk War Pick",
+  radiant:"Sunlit War Pick|Goldenlit Crowbill|Dawnbeak|Sanctified Platepiercer|Heluzal, the Daystar War Pick",
+  necrotic:"Ghostly War Pick|Cryptborn Crowbill|Bonebeak|Abyssal Platepiercer|Mortaroth, the Soulreaper War Pick",
+  force:"Pressing War Pick|Runebound Crowbill|Wardbeak|Invincible Platepiercer|Gravandrel, the Astral War Pick",
+  psychic:"Muttering War Pick|Dreamwoven Crowbill|Dreadbeak|Maddening Platepiercer|Hypnystra, the Labyrinth War Pick"
+ },
+ "Warhammer":{
+  fire:"Ashen Warhammer|Emberlit Battle Hammer|Blazehammer|Burning Forgebreaker|Embrandrel, the Everburning Warhammer",
+  cold:"Snowbitten Warhammer|Rimewrought Battle Hammer|Snowhammer|Glacial Forgebreaker|Gelystra, the Blizzard Warhammer",
+  lightning:"Crackling Warhammer|Boltmarked Battle Hammer|Archammer|Electric Forgebreaker|Brondovar, the Maelstrom Warhammer",
+  thunder:"Humming Warhammer|Stormvoiced Battle Hammer|Clarionhammer|Cataclysmic Forgebreaker|Gondimir, the Behemoth Warhammer",
+  acid:"Corroded Warhammer|Corrosive Battle Hammer|Fumehammer|Acidic Forgebreaker|Skorrathra, the Blackdragon Warhammer",
+  poison:"Oozing Warhammer|Thornblighted Battle Hammer|Viperhammer|Baneful Forgebreaker|Zissuzal, the Hydra Warhammer",
+  radiant:"Shining Warhammer|Lanternheart Battle Hammer|Sunhammer|Resplendent Forgebreaker|Caelaroth, the Sunsoul Warhammer",
+  necrotic:"Hollow Warhammer|Gravebound Battle Hammer|Tombhammer|Funereal Forgebreaker|Kelmandrel, the Nightwraith Warhammer",
+  force:"Taut Warhammer|Spellwrought Battle Hammer|Arcanehammer|Arcane Forgebreaker|Kinystra, the Leyline Warhammer",
+  psychic:"Murmuring Warhammer|Dreadwoven Battle Hammer|Trancehammer|Hallucinatory Forgebreaker|Ulthovar, the Oracle Warhammer"
+ },
+ "Whip":{
+  fire:"Charred Whip|Cinderbound Lash|Ashlash|Infernal Scourge|Brasystra, the Hellforged Whip",
+  cold:"Chilled Whip|Snowborn Lash|Glacierlash|Frozen Scourge|Hrimovar, the Avalanche Whip",
+  lightning:"Sparking Whip|Skycharged Lash|Tempestlash|Tempestuous Scourge|Striximir, the Everstorm Whip",
+  thunder:"Droning Whip|Quakeborn Lash|Boomlash|Sonorous Scourge|Rhumathra, the Worldshaker Whip",
+  acid:"Tarnished Whip|Fumebound Lash|Bilelash|Melting Scourge|Eschruzal, the Steeldrinker Whip",
+  poison:"Weeping Whip|Toxic Lash|Adderlash|Malignant Scourge|Belararoth, the Wyvern Whip",
+  radiant:"Hallowed Whip|Dawnlit Lash|Halolash|Angelic Scourge|Elarandrel, the Heavenforged Whip",
+  necrotic:"Mournful Whip|Boneforged Lash|Tomblash|Sepulchral Scourge|Vhalystra, the Dracolich Whip",
+  force:"Weighted Whip|Wardforged Lash|Aetherlash|Immovable Scourge|Octovar, the Juggernaut Whip",
+  psychic:"Dreaming Whip|Trancebound Lash|Visionlash|Oneiric Scourge|Phrenimir, the Phantasm Whip"
+ },
+ "Blowgun":{
+  fire:"Sooty Blowgun|Flamekissed Dartpipe|Flamebreath|Blazing Whisperpipe|Ignimir, the Worldpyre Blowgun",
+  cold:"Frosted Blowgun|Icekissed Dartpipe|Sleetbreath|Arctic Whisperpipe|Frigathra, the Northwind Blowgun",
+  lightning:"Static Blowgun|Galvanic Dartpipe|Tempestbreath|Skyrending Whisperpipe|Fulguzal, the Stormlord Blowgun",
+  thunder:"Grumbling Blowgun|Roarforged Dartpipe|Boombreath|Earthshaking Whisperpipe|Dundaroth, the Titanvoice Blowgun",
+  acid:"Stinging Blowgun|Etchmarked Dartpipe|Etchbreath|Ravenous Whisperpipe|Corrandrel, the Ironbane Blowgun",
+  poison:"Bitter Blowgun|Nightshade Dartpipe|Toxinbreath|Festering Whisperpipe|Vipystra, the Plaguebringer Blowgun",
+  radiant:"Dawning Blowgun|Sunkissed Dartpipe|Starbreath|Celestial Whisperpipe|Solovar, the Empyrean Blowgun",
+  necrotic:"Withered Blowgun|Shroudborn Dartpipe|Cryptbreath|Undying Whisperpipe|Morgimir, the Banshee Blowgun",
+  force:"Pulsing Blowgun|Arcanebound Dartpipe|Pulsebreath|Crushing Whisperpipe|Arcathra, the Eldritch Blowgun",
+  psychic:"Uneasy Blowgun|Memoryworn Dartpipe|Feverbreath|Delirious Whisperpipe|Psyluzal, the Dreamlord Blowgun"
+ },
+ "Hand Crossbow":{
+  fire:"Singed Hand Crossbow|Ashforged Wristbow|Pyresnap|Volcanic Nightstalker|Pyrathra, the Salamander Hand Crossbow",
+  cold:"Rimed Hand Crossbow|Hoarfrost Wristbow|Hailsnap|Boreal Nightstalker|Nivaluzal, the Everfrost Hand Crossbow",
+  lightning:"Flickering Hand Crossbow|Arcbound Wristbow|Stormsnap|Fulgurant Nightstalker|Voltaroth, the Skybreaker Hand Crossbow",
+  thunder:"Booming Hand Crossbow|Bellwrought Wristbow|Echosnap|Reverberant Nightstalker|Tonandrel, the Earthsplitter Hand Crossbow",
+  acid:"Sour Hand Crossbow|Acidwashed Wristbow|Causticsnap|Corroding Nightstalker|Vitrystra, the Devourer Hand Crossbow",
+  poison:"Mildewed Hand Crossbow|Hemlock Wristbow|Blightsnap|Virulent Nightstalker|Toxovar, the Serpentking Hand Crossbow",
+  radiant:"Gleaming Hand Crossbow|Halobound Wristbow|Gleamsnap|Seraphic Nightstalker|Lumimir, the Seraph Hand Crossbow",
+  necrotic:"Pallid Hand Crossbow|Tombkissed Wristbow|Soulsnap|Spectral Nightstalker|Necathra, the Netherworld Hand Crossbow",
+  force:"Braced Hand Crossbow|Pulseheart Wristbow|Magesnap|Ethereal Nightstalker|Dynuzal, the Unbreakable Hand Crossbow",
+  psychic:"Drowsy Hand Crossbow|Visionborn Wristbow|Mindsnap|Tormenting Nightstalker|Oneiraroth, the Everdream Hand Crossbow"
+ },
+ "Heavy Crossbow":{
+  fire:"Smoldering Heavy Crossbow|Coalheart Arbalest|Scorchsiege|Searing Siegebow|Vulcuzal, the Phoenix Heavy Crossbow",
+  cold:"Shivering Heavy Crossbow|Chillforged Arbalest|Frostsiege|Frostbitten Siegebow|Boralaroth, the Frostwyrm Heavy Crossbow",
+  lightning:"Tingling Heavy Crossbow|Stormkissed Arbalest|Boltsiege|Voltaic Siegebow|Zarandrel, the Thunderbird Heavy Crossbow",
+  thunder:"Echoing Heavy Crossbow|Echobound Arbalest|Roarsiege|Roaring Siegebow|Bromystra, the Mountainbreaker Heavy Crossbow",
+  acid:"Fizzing Heavy Crossbow|Verdigris Arbalest|Rustsiege|Dissolving Siegebow|Azzovar, the Primordial Heavy Crossbow",
+  poison:"Tainted Heavy Crossbow|Toadkissed Arbalest|Hemlocksiege|Noxious Siegebow|Venimir, the Manticore Heavy Crossbow",
+  radiant:"Blessed Heavy Crossbow|Starblessed Arbalest|Glorysiege|Luminous Siegebow|Aurathra, the Everdawn Heavy Crossbow",
+  necrotic:"Gravedug Heavy Crossbow|Wraithmarked Arbalest|Ghoulsiege|Cadaverous Siegebow|Thanatuzal, the Lichlord Heavy Crossbow",
+  force:"Sturdy Heavy Crossbow|Aetherwoven Arbalest|Runesiege|Unstoppable Siegebow|Vectaroth, the Titanforged Heavy Crossbow",
+  psychic:"Pensive Heavy Crossbow|Riddlemarked Arbalest|Dreamsiege|Hypnotic Siegebow|Mynandrel, the Sphinx Heavy Crossbow"
+ },
+ "Longbow":{
+  fire:"Cindery Longbow|Sparkborn Warbow|Emberbow|Molten Farstriker|Caldaroth, the Dragonflame Longbow",
+  cold:"Icy Longbow|Sleetworn Warbow|Rimebow|Crystalline Farstriker|Skadandrel, the Permafrost Longbow",
+  lightning:"Charged Longbow|Stormlit Warbow|Sparkbow|Stormcalled Farstriker|Teshystra, the Stormdragon Longbow",
+  thunder:"Rattling Longbow|Boomwrought Warbow|Quakebow|Resounding Farstriker|Khorovar, the Doomdrum Longbow",
+  acid:"Pitted Longbow|Rustbitten Warbow|Gallbow|Devouring Farstriker|Xulimir, the Oozelord Longbow",
+  poison:"Sickly Longbow|Viperbound Warbow|Serpentbow|Pestilent Farstriker|Nathathra, the Blacklotus Longbow",
+  radiant:"Glowing Longbow|Morningborn Warbow|Morningbow|Solar Farstriker|Seruzal, the Archangel Longbow",
+  necrotic:"Moldering Longbow|Duskwithered Warbow|Gravebow|Necrotic Farstriker|Osraroth, the Doomgrave Longbow",
+  force:"Runed Longbow|Gravitic Warbow|Spellbow|Sovereign Farstriker|Magnandrel, the Worldanchor Longbow",
+  psychic:"Restless Longbow|Mindbound Warbow|Nightmarebow|Mindrending Farstriker|Xarystra, the Mindshatter Longbow"
+ },
+ "Shortbow":{
+  fire:"Scorched Shortbow|Kilnwrought Hunting Bow|Cinderstring|Incandescent Huntsman|Surtandrel, the Inferno Shortbow",
+  cold:"Nipping Shortbow|Frostbound Hunting Bow|Icestring|Polar Huntsman|Ysmystra, the Icebound Shortbow",
+  lightning:"Jolting Shortbow|Sparkwoven Hunting Bow|Voltstring|Stormforged Huntsman|Kerrovar, the Heavenbolt Shortbow",
+  thunder:"Rumbling Shortbow|Drumheart Hunting Bow|Rumblestring|Deafening Huntsman|Barimir, the Skyroar Shortbow",
+  acid:"Etched Shortbow|Bileforged Hunting Bow|Acidstring|Caustic Huntsman|Lixathra, the Dissolution Shortbow",
+  poison:"Nettled Shortbow|Adderborn Hunting Bow|Aspstring|Serpentine Huntsman|Hydruzal, the Basilisk Shortbow",
+  radiant:"Sunlit Shortbow|Goldenlit Hunting Bow|Dawnstring|Sanctified Huntsman|Helaroth, the Daystar Shortbow",
+  necrotic:"Ghostly Shortbow|Cryptborn Hunting Bow|Bonestring|Abyssal Huntsman|Mortandrel, the Soulreaper Shortbow",
+  force:"Pressing Shortbow|Runebound Hunting Bow|Wardstring|Invincible Huntsman|Gravystra, the Astral Shortbow",
+  psychic:"Muttering Shortbow|Dreamwoven Hunting Bow|Dreadstring|Maddening Huntsman|Hypnovar, the Labyrinth Shortbow"
+ },
+ "Musket":{
+  fire:"Ashen Musket|Emberlit Flintlock|Blazeshot|Burning Marksman|Embrystra, the Everburning Musket",
+  cold:"Snowbitten Musket|Rimewrought Flintlock|Snowshot|Glacial Marksman|Gelovar, the Blizzard Musket",
+  lightning:"Crackling Musket|Boltmarked Flintlock|Arcshot|Electric Marksman|Brondimir, the Maelstrom Musket",
+  thunder:"Humming Musket|Stormvoiced Flintlock|Clarionshot|Cataclysmic Marksman|Gondathra, the Behemoth Musket",
+  acid:"Corroded Musket|Corrosive Flintlock|Fumeshot|Acidic Marksman|Skorruzal, the Blackdragon Musket",
+  poison:"Oozing Musket|Thornblighted Flintlock|Vipershot|Baneful Marksman|Zissaroth, the Hydra Musket",
+  radiant:"Shining Musket|Lanternheart Flintlock|Sunshot|Resplendent Marksman|Caelandrel, the Sunsoul Musket",
+  necrotic:"Hollow Musket|Gravebound Flintlock|Wraithshot|Funereal Marksman|Kelmystra, the Nightwraith Musket",
+  force:"Taut Musket|Spellwrought Flintlock|Arcaneshot|Arcane Marksman|Kinovar, the Leyline Musket",
+  psychic:"Murmuring Musket|Dreadwoven Flintlock|Tranceshot|Hallucinatory Marksman|Ulthimir, the Oracle Musket"
+ },
+ "Pistol":{
+  fire:"Charred Pistol|Cinderbound Sidearm|Ashbarrel|Infernal Handcannon|Brasovar, the Hellforged Pistol",
+  cold:"Chilled Pistol|Snowborn Sidearm|Glacierbarrel|Frozen Handcannon|Hrimimir, the Avalanche Pistol",
+  lightning:"Sparking Pistol|Skycharged Sidearm|Flashbarrel|Tempestuous Handcannon|Strixathra, the Everstorm Pistol",
+  thunder:"Droning Pistol|Quakeborn Sidearm|Pealbarrel|Sonorous Handcannon|Rhumuzal, the Worldshaker Pistol",
+  acid:"Tarnished Pistol|Fumebound Sidearm|Bilebarrel|Melting Handcannon|Eschraroth, the Steeldrinker Pistol",
+  poison:"Weeping Pistol|Toxic Sidearm|Adderbarrel|Malignant Handcannon|Belarandrel, the Wyvern Pistol",
+  radiant:"Hallowed Pistol|Dawnlit Sidearm|Halobarrel|Angelic Handcannon|Elarystra, the Heavenforged Pistol",
+  necrotic:"Mournful Pistol|Boneforged Sidearm|Cryptbarrel|Sepulchral Handcannon|Vhalovar, the Dracolich Pistol",
+  force:"Weighted Pistol|Wardforged Sidearm|Aetherbarrel|Immovable Handcannon|Octimir, the Juggernaut Pistol",
+  psychic:"Dreaming Pistol|Trancebound Sidearm|Visionbarrel|Oneiric Handcannon|Phrenathra, the Phantasm Pistol"
+ },
+ "Padded Armor":{
+  fire:"Sooty Padded Armor|Flamekissed Gambeson|Flamequilt|Blazing Warcoat|Ignathra, the Worldpyre Padded Armor",
+  cold:"Frosted Padded Armor|Icekissed Gambeson|Sleetquilt|Arctic Warcoat|Friguzal, the Northwind Padded Armor",
+  lightning:"Static Padded Armor|Galvanic Gambeson|Tempestquilt|Skyrending Warcoat|Fulgaroth, the Stormlord Padded Armor",
+  thunder:"Grumbling Padded Armor|Roarforged Gambeson|Boomquilt|Earthshaking Warcoat|Dundandrel, the Titanvoice Padded Armor",
+  acid:"Stinging Padded Armor|Etchmarked Gambeson|Etchquilt|Ravenous Warcoat|Corrystra, the Ironbane Padded Armor",
+  poison:"Bitter Padded Armor|Nightshade Gambeson|Toxinquilt|Festering Warcoat|Vipovar, the Plaguebringer Padded Armor",
+  radiant:"Dawning Padded Armor|Sunkissed Gambeson|Starquilt|Celestial Warcoat|Solimir, the Empyrean Padded Armor",
+  necrotic:"Withered Padded Armor|Shroudborn Gambeson|Cryptquilt|Undying Warcoat|Morgathra, the Banshee Padded Armor",
+  force:"Pulsing Padded Armor|Arcanebound Gambeson|Pulsequilt|Crushing Warcoat|Arcuzal, the Eldritch Padded Armor",
+  psychic:"Uneasy Padded Armor|Memoryworn Gambeson|Feverquilt|Delirious Warcoat|Psylaroth, the Dreamlord Padded Armor"
+ },
+ "Leather Armor":{
+  fire:"Singed Leather Armor|Ashforged Jerkin|Pyrehide|Volcanic Drakeskin|Pyruzal, the Salamander Leather Armor",
+  cold:"Rimed Leather Armor|Hoarfrost Jerkin|Hailhide|Boreal Drakeskin|Nivalaroth, the Everfrost Leather Armor",
+  lightning:"Flickering Leather Armor|Arcbound Jerkin|Stormhide|Fulgurant Drakeskin|Voltandrel, the Skybreaker Leather Armor",
+  thunder:"Booming Leather Armor|Bellwrought Jerkin|Echohide|Reverberant Drakeskin|Tonystra, the Earthsplitter Leather Armor",
+  acid:"Sour Leather Armor|Acidwashed Jerkin|Caustichide|Corroding Drakeskin|Vitrovar, the Devourer Leather Armor",
+  poison:"Mildewed Leather Armor|Hemlock Jerkin|Blighthide|Virulent Drakeskin|Toximir, the Serpentking Leather Armor",
+  radiant:"Gleaming Leather Armor|Halobound Jerkin|Gleamhide|Seraphic Drakeskin|Lumathra, the Seraph Leather Armor",
+  necrotic:"Pallid Leather Armor|Tombkissed Jerkin|Soulhide|Spectral Drakeskin|Necuzal, the Lichlord Leather Armor",
+  force:"Braced Leather Armor|Pulseheart Jerkin|Magehide|Ethereal Drakeskin|Dynaroth, the Unbreakable Leather Armor",
+  psychic:"Drowsy Leather Armor|Visionborn Jerkin|Mindhide|Tormenting Drakeskin|Oneirandrel, the Everdream Leather Armor"
+ },
+ "Studded Leather":{
+  fire:"Smoldering Studded Leather|Coalheart Brigandine|Scorchstud|Searing Rivetcoat|Vulcaroth, the Phoenix Studded Leather",
+  cold:"Shivering Studded Leather|Chillforged Brigandine|Froststud|Frostbitten Rivetcoat|Boralandrel, the Frostwyrm Studded Leather",
+  lightning:"Tingling Studded Leather|Stormkissed Brigandine|Boltstud|Voltaic Rivetcoat|Zarystra, the Thunderbird Studded Leather",
+  thunder:"Echoing Studded Leather|Echobound Brigandine|Roarstud|Roaring Rivetcoat|Bromovar, the Mountainbreaker Studded Leather",
+  acid:"Fizzing Studded Leather|Verdigris Brigandine|Ruststud|Dissolving Rivetcoat|Azzimir, the Primordial Studded Leather",
+  poison:"Tainted Studded Leather|Toadkissed Brigandine|Hemlockstud|Noxious Rivetcoat|Venathra, the Manticore Studded Leather",
+  radiant:"Blessed Studded Leather|Starblessed Brigandine|Glorystud|Luminous Rivetcoat|Auruzal, the Everdawn Studded Leather",
+  necrotic:"Gravedug Studded Leather|Wraithmarked Brigandine|Ghoulstud|Cadaverous Rivetcoat|Thanataroth, the Lichlord Studded Leather",
+  force:"Sturdy Studded Leather|Aetherwoven Brigandine|Runestud|Unstoppable Rivetcoat|Vectandrel, the Titanforged Studded Leather",
+  psychic:"Pensive Studded Leather|Riddlemarked Brigandine|Dreamstud|Hypnotic Rivetcoat|Mynystra, the Sphinx Studded Leather"
+ },
+ "Hide Armor":{
+  fire:"Cindery Hide Armor|Sparkborn Beasthide|Emberpelt|Molten Direpelt|Caldandrel, the Dragonflame Hide Armor",
+  cold:"Icy Hide Armor|Sleetworn Beasthide|Rimepelt|Crystalline Direpelt|Skadystra, the Permafrost Hide Armor",
+  lightning:"Charged Hide Armor|Stormlit Beasthide|Sparkpelt|Stormcalled Direpelt|Teshovar, the Stormdragon Hide Armor",
+  thunder:"Rattling Hide Armor|Boomwrought Beasthide|Quakepelt|Resounding Direpelt|Khorimir, the Doomdrum Hide Armor",
+  acid:"Pitted Hide Armor|Rustbitten Beasthide|Gallpelt|Devouring Direpelt|Xulathra, the Oozelord Hide Armor",
+  poison:"Sickly Hide Armor|Viperbound Beasthide|Serpentpelt|Pestilent Direpelt|Nathuzal, the Blacklotus Hide Armor",
+  radiant:"Glowing Hide Armor|Morningborn Beasthide|Morningpelt|Solar Direpelt|Seraroth, the Archangel Hide Armor",
+  necrotic:"Moldering Hide Armor|Duskwithered Beasthide|Gravepelt|Necrotic Direpelt|Osrandrel, the Doomgrave Hide Armor",
+  force:"Runed Hide Armor|Gravitic Beasthide|Spellpelt|Sovereign Direpelt|Magnystra, the Worldanchor Hide Armor",
+  psychic:"Restless Hide Armor|Mindbound Beasthide|Nightmarepelt|Mindrending Direpelt|Xarovar, the Mindshatter Hide Armor"
+ },
+ "Chain Shirt":{
+  fire:"Scorched Chain Shirt|Kilnwrought Haubergeon|Cinderlink|Incandescent Battleweave|Surtystra, the Inferno Chain Shirt",
+  cold:"Nipping Chain Shirt|Frostbound Haubergeon|Icelink|Polar Battleweave|Ysmovar, the Icebound Chain Shirt",
+  lightning:"Jolting Chain Shirt|Sparkwoven Haubergeon|Voltlink|Stormforged Battleweave|Kerrimir, the Heavenbolt Chain Shirt",
+  thunder:"Rumbling Chain Shirt|Drumheart Haubergeon|Rumblelink|Deafening Battleweave|Barathra, the Skyroar Chain Shirt",
+  acid:"Etched Chain Shirt|Bileforged Haubergeon|Acidlink|Caustic Battleweave|Lixuzal, the Dissolution Chain Shirt",
+  poison:"Nettled Chain Shirt|Adderborn Haubergeon|Asplink|Serpentine Battleweave|Hydraroth, the Basilisk Chain Shirt",
+  radiant:"Sunlit Chain Shirt|Goldenlit Haubergeon|Dawnlink|Sanctified Battleweave|Helandrel, the Daystar Chain Shirt",
+  necrotic:"Ghostly Chain Shirt|Cryptborn Haubergeon|Bonelink|Abyssal Battleweave|Mortystra, the Soulreaper Chain Shirt",
+  force:"Pressing Chain Shirt|Runebound Haubergeon|Wardlink|Invincible Battleweave|Gravovar, the Astral Chain Shirt",
+  psychic:"Muttering Chain Shirt|Dreamwoven Haubergeon|Dreadlink|Maddening Battleweave|Hypnimir, the Labyrinth Chain Shirt"
+ },
+ "Scale Mail":{
+  fire:"Ashen Scale Mail|Emberlit Scalecoat|Blazescale|Burning Wyrmscale|Embrovar, the Everburning Scale Mail",
+  cold:"Snowbitten Scale Mail|Rimewrought Scalecoat|Snowscale|Glacial Wyrmscale|Gelimir, the Blizzard Scale Mail",
+  lightning:"Crackling Scale Mail|Boltmarked Scalecoat|Arcscale|Electric Wyrmscale|Brondathra, the Maelstrom Scale Mail",
+  thunder:"Humming Scale Mail|Stormvoiced Scalecoat|Clarionscale|Cataclysmic Wyrmscale|Gonduzal, the Behemoth Scale Mail",
+  acid:"Corroded Scale Mail|Corrosive Scalecoat|Fumescale|Acidic Wyrmscale|Skorraroth, the Blackdragon Scale Mail",
+  poison:"Oozing Scale Mail|Thornblighted Scalecoat|Viperscale|Baneful Wyrmscale|Zissandrel, the Hydra Scale Mail",
+  radiant:"Shining Scale Mail|Lanternheart Scalecoat|Sunscale|Resplendent Wyrmscale|Caelystra, the Sunsoul Scale Mail",
+  necrotic:"Hollow Scale Mail|Gravebound Scalecoat|Wraithscale|Funereal Wyrmscale|Kelmovar, the Nightwraith Scale Mail",
+  force:"Taut Scale Mail|Spellwrought Scalecoat|Arcanescale|Arcane Wyrmscale|Kinimir, the Leyline Scale Mail",
+  psychic:"Murmuring Scale Mail|Dreadwoven Scalecoat|Trancescale|Hallucinatory Wyrmscale|Ulthathra, the Oracle Scale Mail"
+ },
+ "Ring Mail":{
+  fire:"Charred Ring Mail|Cinderbound Ringcoat|Ashmail|Infernal Ironcoat|Brasimir, the Hellforged Ring Mail",
+  cold:"Chilled Ring Mail|Snowborn Ringcoat|Glaciermail|Frozen Ironcoat|Hrimathra, the Avalanche Ring Mail",
+  lightning:"Sparking Ring Mail|Skycharged Ringcoat|Flashmail|Tempestuous Ironcoat|Strixuzal, the Everstorm Ring Mail",
+  thunder:"Droning Ring Mail|Quakeborn Ringcoat|Pealmail|Sonorous Ironcoat|Rhumaroth, the Worldshaker Ring Mail",
+  acid:"Tarnished Ring Mail|Fumebound Ringcoat|Bilemail|Melting Ironcoat|Eschrandrel, the Steeldrinker Ring Mail",
+  poison:"Weeping Ring Mail|Toxic Ringcoat|Addermail|Malignant Ironcoat|Belarystra, the Wyvern Ring Mail",
+  radiant:"Hallowed Ring Mail|Dawnlit Ringcoat|Halomail|Angelic Ironcoat|Elarovar, the Heavenforged Ring Mail",
+  necrotic:"Mournful Ring Mail|Boneforged Ringcoat|Tombmail|Sepulchral Ironcoat|Vhalimir, the Dracolich Ring Mail",
+  force:"Weighted Ring Mail|Wardforged Ringcoat|Aethermail|Immovable Ironcoat|Octathra, the Juggernaut Ring Mail",
+  psychic:"Dreaming Ring Mail|Trancebound Ringcoat|Visionmail|Oneiric Ironcoat|Phrenuzal, the Phantasm Ring Mail"
+ },
+ "Chain Mail":{
+  fire:"Sooty Chain Mail|Flamekissed Hauberk|Flameguard|Blazing Knightmail|Ignuzal, the Worldpyre Chain Mail",
+  cold:"Frosted Chain Mail|Icekissed Hauberk|Sleetguard|Arctic Knightmail|Frigaroth, the Northwind Chain Mail",
+  lightning:"Static Chain Mail|Galvanic Hauberk|Tempestguard|Skyrending Knightmail|Fulgandrel, the Stormlord Chain Mail",
+  thunder:"Grumbling Chain Mail|Roarforged Hauberk|Boomguard|Earthshaking Knightmail|Dundystra, the Titanvoice Chain Mail",
+  acid:"Stinging Chain Mail|Etchmarked Hauberk|Etchguard|Ravenous Knightmail|Corrovar, the Ironbane Chain Mail",
+  poison:"Bitter Chain Mail|Nightshade Hauberk|Toxinguard|Festering Knightmail|Vipimir, the Plaguebringer Chain Mail",
+  radiant:"Dawning Chain Mail|Sunkissed Hauberk|Starguard|Celestial Knightmail|Solathra, the Empyrean Chain Mail",
+  necrotic:"Withered Chain Mail|Shroudborn Hauberk|Cryptguard|Undying Knightmail|Morguzal, the Banshee Chain Mail",
+  force:"Pulsing Chain Mail|Arcanebound Hauberk|Pulseguard|Crushing Knightmail|Arcaroth, the Eldritch Chain Mail",
+  psychic:"Uneasy Chain Mail|Memoryworn Hauberk|Feverguard|Delirious Knightmail|Psylandrel, the Dreamlord Chain Mail"
+ },
+ "Shield":{
+  fire:"Singed Shield|Ashforged Targe|Pyreshield|Volcanic Aegis|Pyraroth, the Salamander Shield",
+  cold:"Rimed Shield|Hoarfrost Targe|Hailshield|Boreal Aegis|Nivalandrel, the Everfrost Shield",
+  lightning:"Flickering Shield|Arcbound Targe|Stormshield|Fulgurant Aegis|Voltystra, the Skybreaker Shield",
+  thunder:"Booming Shield|Bellwrought Targe|Echoshield|Reverberant Aegis|Tonovar, the Earthsplitter Shield",
+  acid:"Sour Shield|Acidwashed Targe|Causticshield|Corroding Aegis|Vitrimir, the Devourer Shield",
+  poison:"Mildewed Shield|Hemlock Targe|Blightshield|Virulent Aegis|Toxathra, the Serpentking Shield",
+  radiant:"Gleaming Shield|Halobound Targe|Gleamshield|Seraphic Aegis|Lumuzal, the Seraph Shield",
+  necrotic:"Pallid Shield|Tombkissed Targe|Soulshield|Spectral Aegis|Necaroth, the Netherworld Shield",
+  force:"Braced Shield|Pulseheart Targe|Mageshield|Ethereal Aegis|Dynandrel, the Unbreakable Shield",
+  psychic:"Drowsy Shield|Visionborn Targe|Mindshield|Tormenting Aegis|Oneirystra, the Everdream Shield"
+ },
+ "Cloak":{
+  fire:"Smoldering Cloak|Coalheart Cape|Scorchcloak|Searing Nightveil|Vulcandrel, the Phoenix Cloak",
+  cold:"Shivering Cloak|Chillforged Cape|Frostcloak|Frostbitten Nightveil|Boralystra, the Frostwyrm Cloak",
+  lightning:"Tingling Cloak|Stormkissed Cape|Boltcloak|Voltaic Nightveil|Zarovar, the Thunderbird Cloak",
+  thunder:"Echoing Cloak|Echobound Cape|Roarcloak|Roaring Nightveil|Bromimir, the Mountainbreaker Cloak",
+  acid:"Fizzing Cloak|Verdigris Cape|Rustcloak|Dissolving Nightveil|Azzathra, the Primordial Cloak",
+  poison:"Tainted Cloak|Toadkissed Cape|Hemlockcloak|Noxious Nightveil|Venuzal, the Manticore Cloak",
+  radiant:"Blessed Cloak|Starblessed Cape|Glorycloak|Luminous Nightveil|Auraroth, the Everdawn Cloak",
+  necrotic:"Gravedug Cloak|Wraithmarked Cape|Ghoulcloak|Cadaverous Nightveil|Thanatandrel, the Lichlord Cloak",
+  force:"Sturdy Cloak|Aetherwoven Cape|Runecloak|Unstoppable Nightveil|Vectystra, the Titanforged Cloak",
+  psychic:"Pensive Cloak|Riddlemarked Cape|Dreamcloak|Hypnotic Nightveil|Mynovar, the Sphinx Cloak"
+ },
+ "Amulet":{
+  fire:"Cindery Amulet|Sparkborn Talisman|Emberheart|Molten Medallion|Caldystra, the Dragonflame Amulet",
+  cold:"Icy Amulet|Sleetworn Talisman|Rimeheart|Polar Medallion|Skadovar, the Permafrost Amulet",
+  lightning:"Charged Amulet|Stormlit Talisman|Sparkheart|Stormcalled Medallion|Teshimir, the Stormdragon Amulet",
+  thunder:"Rattling Amulet|Boomwrought Talisman|Quakeheart|Resounding Medallion|Khorathra, the Doomdrum Amulet",
+  acid:"Pitted Amulet|Rustbitten Talisman|Gallheart|Devouring Medallion|Xuluzal, the Oozelord Amulet",
+  poison:"Sickly Amulet|Viperbound Talisman|Serpentheart|Pestilent Medallion|Natharoth, the Blacklotus Amulet",
+  radiant:"Glowing Amulet|Morningborn Talisman|Morningheart|Solar Medallion|Serandrel, the Archangel Amulet",
+  necrotic:"Moldering Amulet|Duskwithered Talisman|Graveheart|Necrotic Medallion|Osrystra, the Doomgrave Amulet",
+  force:"Runed Amulet|Gravitic Talisman|Spellheart|Sovereign Medallion|Magnovar, the Worldanchor Amulet",
+  psychic:"Restless Amulet|Mindbound Talisman|Nightmareheart|Mindrending Medallion|Xarimir, the Mindshatter Amulet"
+ },
+ "Ring":{
+  fire:"Scorched Ring|Kilnwrought Band|Cinderband|Incandescent Signet|Surtovar, the Inferno Ring",
+  cold:"Nipping Ring|Frostbound Band|Iceband|Polar Signet|Ysmimir, the Icebound Ring",
+  lightning:"Jolting Ring|Sparkwoven Band|Voltband|Stormforged Signet|Kerrathra, the Heavenbolt Ring",
+  thunder:"Rumbling Ring|Drumheart Band|Rumbleband|Deafening Signet|Baruzal, the Skyroar Ring",
+  acid:"Etched Ring|Bileforged Band|Acidband|Caustic Signet|Lixaroth, the Dissolution Ring",
+  poison:"Nettled Ring|Adderborn Band|Aspband|Serpentine Signet|Hydrandrel, the Basilisk Ring",
+  radiant:"Sunlit Ring|Goldenlit Band|Dawnband|Sanctified Signet|Helystra, the Daystar Ring",
+  necrotic:"Ghostly Ring|Cryptborn Band|Boneband|Abyssal Signet|Mortovar, the Soulreaper Ring",
+  force:"Pressing Ring|Runebound Band|Wardband|Invincible Signet|Gravimir, the Astral Ring",
+  psychic:"Dreaming Ring|Dreamwoven Band|Dreadband|Maddening Signet|Hypnathra, the Labyrinth Ring"
+ },
+ "Bracers":{
+  fire:"Ashen Bracers|Emberlit Wristguards|Blazegrasp|Burning Vambraces|Embrimir, the Everburning Bracers",
+  cold:"Snowbitten Bracers|Rimewrought Wristguards|Snowgrasp|Glacial Vambraces|Gelathra, the Blizzard Bracers",
+  lightning:"Crackling Bracers|Boltmarked Wristguards|Arcgrasp|Electric Vambraces|Bronduzal, the Maelstrom Bracers",
+  thunder:"Humming Bracers|Stormvoiced Wristguards|Clariongrasp|Cataclysmic Vambraces|Gondaroth, the Behemoth Bracers",
+  acid:"Corroded Bracers|Corrosive Wristguards|Fumegrasp|Acidic Vambraces|Skorrandrel, the Blackdragon Bracers",
+  poison:"Oozing Bracers|Thornblighted Wristguards|Vipergrasp|Baneful Vambraces|Zissystra, the Hydra Bracers",
+  radiant:"Shining Bracers|Lanternheart Wristguards|Sungrasp|Resplendent Vambraces|Caelovar, the Sunsoul Bracers",
+  necrotic:"Hollow Bracers|Gravebound Wristguards|Wraithgrasp|Funereal Vambraces|Kelmimir, the Nightwraith Bracers",
+  force:"Taut Bracers|Spellwrought Wristguards|Arcanegrasp|Arcane Vambraces|Kinathra, the Leyline Bracers",
+  psychic:"Murmuring Bracers|Dreadwoven Wristguards|Trancegrasp|Hallucinatory Vambraces|Ulthuzal, the Oracle Bracers"
+ },
+ "Circlet":{
+  fire:"Charred Circlet|Cinderbound Diadem|Ashcrown|Infernal Coronet|Brasathra, the Hellforged Circlet",
+  cold:"Chilled Circlet|Snowborn Diadem|Glaciercrown|Frozen Coronet|Hrimuzal, the Avalanche Circlet",
+  lightning:"Sparking Circlet|Skycharged Diadem|Flashcrown|Tempestuous Coronet|Strixaroth, the Everstorm Circlet",
+  thunder:"Droning Circlet|Quakeborn Diadem|Pealcrown|Sonorous Coronet|Rhumandrel, the Worldshaker Circlet",
+  acid:"Tarnished Circlet|Fumebound Diadem|Bilecrown|Melting Coronet|Eschrystra, the Steeldrinker Circlet",
+  poison:"Weeping Circlet|Toxic Diadem|Addercrown|Malignant Coronet|Belarovar, the Wyvern Circlet",
+  radiant:"Hallowed Circlet|Dawnlit Diadem|Halocrown|Angelic Coronet|Elarimir, the Heavenforged Circlet",
+  necrotic:"Mournful Circlet|Boneforged Diadem|Tombcrown|Sepulchral Coronet|Vhalathra, the Dracolich Circlet",
+  force:"Weighted Circlet|Wardforged Diadem|Aethercrown|Immovable Coronet|Octuzal, the Juggernaut Circlet",
+  psychic:"Dreaming Circlet|Trancebound Diadem|Visioncrown|Oneiric Coronet|Phrenaroth, the Phantasm Circlet"
+ }
+};
+/* The second half of the name comes from the arcane ability; {w} is the element's own word */
+const abilityEpithets={
+ "Keen Edge":"of the Second Cut",
+ "Returning":"of the Faithful Return",
+ "Kindled Edge":"of the Waking Glow",
+ "Forceful":"of the Mighty Shove",
+ "Guardian":"of the Vigilant",
+ "Spellward":"of Broken Hexes",
+ "Shadowstep":"of the Shadow Road",
+ "Whispering":"of Shared Secrets",
+ "Lightbearer":"of the Beacon",
+ "Mending":"of Mending",
+ "Elemental Spell":"of Invoked {w}",
+ "Elemental Surge":"of Surging {w}",
+ "Elemental Mantle":"of the {w} Mantle",
+ "Fleetfoot":"of Fleet Feet",
+ "Steadfast":"of the Steadfast",
+ "Retaliating Ward":"of Swift Reprisal",
+ "Warding Aura":"of Kept Company",
+ "Bulwark":"of the Bulwark",
+ "Last Stand":"of the Last Stand",
+ "Shield Bash":"of the Battering Ram",
+ "Spell Mirror":"of the Spell Mirror",
+ "Iron Hide":"of Unbruised Flesh",
+ "Unyielding":"of the Unyielding",
+ "Fleet Step":"of the Quick Escape",
+ "Silent Weave":"of Silent Steps",
+ "Shroud of Shadows":"of the Unseen",
+ "Featherfall":"of the Falling Feather",
+ "Spell Recall":"of Recalled Magic",
+ "Ward of Life":"of the Lifeline",
+ "Deflecting Bracers":"of Turned Arrows",
+ "Focused Mind":"of Perfect Focus",
+ "Mind Link":"of Joined Minds",
+ "Cleaving Arc":"of the Next Foe",
+ "Hamstring":"of the Hobbled",
+ "Disarming Strike":"of Empty Hands",
+ "Sunderer":"of Sundering",
+ "Toppling Blow":"of the Fallen",
+ "Riposte":"of the Riposte",
+ "Parrying Guard":"of the Perfect Parry",
+ "Vampiric Edge":"of the Vampire",
+ "Executioner's Blow":"of the Executioner",
+ "Sweeping Cleave":"of the Wide Arc",
+ "Bone Breaker":"of Shattered Bones",
+ "Bleeding Edge":"of Open Wounds",
+ "Impaling Thrust":"of the Impaler",
+ "Twin Fang":"of the Twin Strike",
+ "Precise Strikes":"of Precision",
+ "Long Guard":"of the Held Line",
+ "Hunter's Bow":"of the Marked Quarry",
+ "Steady Aim":"of the Patient Shot",
+ "Thunderous Report":"of the Ringing Ears",
+ "Seeking Shot":"of True Flight",
+ "Piercing Shot":"of No Refuge",
+ "Volley":"of the Volley",
+ "Far Reach":"of the Far Horizon",
+ "Chain Throw":"of the Ricochet",
+ "Bane of Foes":"of the Sworn Enemy",
+ "Bloodscent":"of the Bloodhound",
+ "Dazzling Strike":"of Stolen Sight",
+ "Dreadful Presence":"of Terror",
+ "Swift Draw":"of the Quick Draw",
+ "Reaper's Toll":"of the Grim Tithe",
+ "Edge of Fortune":"of Fortune"
+};
+const elementWords={"fire":"Fire","cold":"Winter","lightning":"Lightning","thunder":"Thunder","acid":"Vitriol","poison":"Venom","radiant":"Radiance","necrotic":"Death","force":"Force","psychic":"Thought"};
+const epithetFor=(ability,word)=>(abilityEpithets[ability]||"").replace("{w}",word);
+function presetName(type,element,rIdx,ability){return `${presetNames[type][element].split("|")[rIdx]} ${epithetFor(ability,elementWords[element])}`.trim()}
 const stepUp={"1":"1d4","1d4":"1d6","1d6":"1d8","1d8":"1d10","1d10":"1d12","1d12":"1d12","2d6":"2d8"};
 const scaling={Common:{dc:11,times:"once",gp:1,retal:"1d6"},Uncommon:{dc:12,times:"once",gp:2,retal:"1d8"},Rare:{dc:13,times:"twice",gp:5,retal:"2d6"},"Very Rare":{dc:15,times:"twice",gp:10,retal:"2d8"},Legendary:{dc:17,times:"three times",gp:25,retal:"3d8"}};
 const enchant={Common:{chance:0,w:0,a:0},Uncommon:{chance:.2,w:1,a:1},Rare:{chance:.4,w:2,a:1},"Very Rare":{chance:.6,w:3,a:2},Legendary:{chance:.8,w:3,a:3}};
@@ -414,7 +1074,7 @@ const preview={spell:"[element spell by rarity]",atk:"[rarity attack bonus]",slo
 function tagLine(a){const p=[tierName[a.tier],a.rest,a.kind==="both"?"Weapon or armor":a.kind==="weapon"?"Weapon":"Armor, shield or accessory"];if(a.el)p.push("Element-linked");if(a.needs)p.push(a.needs.join(" / ")+" only");if(a.min>0)p.push(rarities[a.min].name+" or higher");return p.join(" · ")}
 function renderReference(){
  const wa=abilities.filter(a=>a.kind==="weapon"&&!a.el),aa=abilities.filter(a=>a.kind==="armor"&&!a.el),ba=abilities.filter(a=>a.kind==="both"&&!a.el),ea=abilities.filter(a=>a.el);
- const row=a=>`<div class="item"><strong>${esc(a.name)}</strong><span class="tagline">${esc(tagLine(a))}</span>${esc(fill(a.desc,preview))}</div>`;
+ const row=a=>`<div class="item"><strong>${esc(a.name)}</strong><span class="tagline">${esc(tagLine(a))}</span><span class="tagline">Name ending: “${esc(epithetFor(a.name,"[element]"))}”</span>${esc(fill(a.desc,preview))}</div>`;
  $("ability-list").innerHTML=`<p class="hint">Bracketed values are filled in when the item is forged — see the scaling table under Rules. Abilities marked “only” are drawn just for matching item types (weapon properties, damage types, armor weight or accessory). Item-specific and element-linked abilities are three times as likely as generic ones. Short-rest abilities are reactive defenses and weapon riders; spells, healing, guaranteed successes, teleports and invisibility recharge on a long rest.</p><h3>Element-linked abilities (${ea.length})</h3>${ea.map(row).join("")}<h3>Element spells by rarity</h3><div class="scroll"><table class="tbl"><thead><tr><th>Element</th>${rarities.slice(1).map(r=>`<th>${esc(r.name)}</th>`).join("")}</tr></thead><tbody>${Object.entries(elementSpells).map(([k,v])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td>${v.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><h3>Elemental Surge effects</h3>${Object.entries(surges).map(([k,v])=>`<div class="item"><strong>${esc(k[0].toUpperCase()+k.slice(1))} · ${esc(v.save)} save</strong>${esc(fill(v.fx,preview))}</div>`).join("")}<h3>Weapon abilities (${wa.length})</h3>${wa.map(row).join("")}<h3>Armor, shield and accessory abilities (${aa.length})</h3>${aa.map(row).join("")}<h3>Universal abilities · weapon or armor (${ba.length})</h3>${ba.map(row).join("")}`;
  $("trait-list").innerHTML=traits.map(t=>`<div class="item"><strong>${esc(t.name)}</strong><span class="tagline">${t.flaw?"Flaw":"Boon"}</span><span class="flavor">${esc(t.flavor)}</span>${esc(fill(t.rule,preview))}</div>`).join("");
  $("mishap-list").innerHTML=mishaps.map((m,i)=>`<div class="item"><strong>${i+1} · ${esc(m.name)}</strong>${esc(fill(m.rule,preview))}</div>`).join("");
@@ -603,9 +1263,8 @@ function forge(){
  else if(total<rarity.min){quality="Unsteady result";const m=rollMishap(ctx,{type,attuned});drawback={name:"Unstable Enchantment · "+m.name,desc:"The item is created at the selected rarity, but its magic is temperamental (mishap table, entry "+m.n+"): "+m.rule}}
  const tr=pickTrait(d===20||!!drawback,ab);
  const ability={name:ab.name,desc:fill(ab.desc,ctx)},trait={name:tr.name,flavor:tr.flavor,desc:fill(tr.rule,ctx)};
- const sfx=pick(suffix);
  const sponsor=mode==="sponsor"?{name:"Sponsor's clause",desc:`This item was sponsored by ${co}. It bears the makers' sigil openly, and its bearer reports to the makers on how it performs at least once a month. Selling or giving it away costs ${pl.name} 3 favor.`}:null;
- current={id:Date.now()+Math.random(),name:$("item-name").value.trim()||`${pick(names)} ${type}${sfx.startsWith(",")?"":" "}${sfx}`,kind,type,rarity:rarity.name,element,roll:d,modifier:mod+(usePb?pb:0),total,range:rarity.min+"–"+rarity.max,rarityNote,mode:{auto:"Automatic",manual:"Manual",patron:"Patronage",sponsor:"Sponsored"}[mode],maker:mode==="patron"?"Forged by "+co+" for "+pl.name:mode==="sponsor"?"Sponsored by "+co+" for "+pl.name:"",customer:pl&&(mode==="patron"||mode==="sponsor")?pl.name:"",sponsor,cost:`${fmtGp(cost.gp)} · ${cost.days} days`,ability,trait,enchant:enchantBonus,bonus,drawback,quality,elementalEffect:elementalEffect(kind,rarity.name,element),attuned,created:new Date().toISOString()};
+ current={id:Date.now()+Math.random(),name:$("item-name").value.trim()||presetName(type,element,rIdx,ab.name),kind,type,rarity:rarity.name,element,roll:d,modifier:mod+(usePb?pb:0),total,range:rarity.min+"–"+rarity.max,rarityNote,mode:{auto:"Automatic",manual:"Manual",patron:"Patronage",sponsor:"Sponsored"}[mode],maker:mode==="patron"?"Forged by "+co+" for "+pl.name:mode==="sponsor"?"Sponsored by "+co+" for "+pl.name:"",customer:pl&&(mode==="patron"||mode==="sponsor")?pl.name:"",sponsor,cost:`${fmtGp(cost.gp)} · ${cost.days} days`,ability,trait,enchant:enchantBonus,bonus,drawback,quality,elementalEffect:elementalEffect(kind,rarity.name,element),attuned,created:new Date().toISOString()};
  if(mode==="sponsor"||mode==="patron"){if(mode==="sponsor")pl.sponsored=current.name;pl.orders.unshift({t:current.created,service:mode==="sponsor"?"Sponsored item":"Commissioned item",item:current.name,rarity:current.rarity,cost:mode==="sponsor"?"free":current.cost});savePatron();updateCost();renderPatron()}
  renderCurrent();
 }
