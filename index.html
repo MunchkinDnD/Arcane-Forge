@@ -486,8 +486,7 @@ function cardToPng(c,img){
 function downloadCardPng(c){
  const im=new Image();
  im.onload=()=>saveCardPng(c,im);
- im.onerror=()=>saveCardPng(c,null);
- im.src=imageUrl(c);
+ loadItemImage(im,c,()=>saveCardPng(c,null));
 }
 function saveCardPng(c,img){
  const name=(c.name||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"item";
@@ -496,11 +495,14 @@ function saveCardPng(c,img){
  catch(e){if(img)saveCardPng(c,null);else alert("Could not create the image.")}
 }
 
-/* ===== Item images (optional). The page looks for images/<type>_<element>_<rarity>.jpg
-   (lowercase, spaces as dashes), e.g. images/longsword_cold_legendary.jpg. If a file is missing the card simply shows no image. ===== */
+/* ===== Item images (optional). Every item type has its own folder, so no folder gets near GitHub's 1,000-file listing limit:
+     images/<type>/<type>_<element>_<rarity>.jpg   e.g. images/longsword/longsword_cold_legendary.jpg   (lowercase, spaces as dashes)
+   If the image isn't there, the page also tries the old place, directly in images/. If it is in neither, the card simply shows no image. ===== */
 const IMAGE_DIR="images/",IMAGE_EXT=".jpg";
 const slugKey=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-function imageUrl(c){return IMAGE_DIR+slugKey(c.type)+"_"+slugKey(c.element)+"_"+slugKey(c.rarity)+IMAGE_EXT}
+function imageUrls(c){const type=slugKey(c.type),file=type+"_"+slugKey(c.element)+"_"+slugKey(c.rarity)+IMAGE_EXT;return[IMAGE_DIR+type+"/"+file,IMAGE_DIR+file]}
+/* Tries each place in turn; calls fail() when the image is in none of them */
+function loadItemImage(im,c,fail){const urls=imageUrls(c);im.onerror=()=>{if(urls.length)im.src=urls.shift();else{im.onerror=null;fail()}};im.src=urls.shift()}
 
 let current=null, vault=loadVault();
 function loadVault(){try{return JSON.parse(localStorage.getItem("arcaneForgeVault")||"[]")}catch{return []}}
@@ -613,7 +615,7 @@ function renderCurrent(){
  <div class="rarity">${esc(c.rarity)} ${esc(kindLabel(c))}</div><h2>${esc(c.name)}</h2>
  <div class="muted">${esc(c.type)}${c.maker?" · "+esc(c.maker):""} · Forged ${new Date(c.created).toLocaleDateString()}</div>
  <!-- Roll details (d20, modifier, total, rarity range, materials, forge result) stay stored with the item but are not shown on the card. -->
- <img class="item-img" src="${esc(imageUrl(c))}" alt="${esc(c.rarity+" "+c.element+" "+c.type)}" style="display:none" onload="this.style.display=''" onerror="this.remove()">
+ <img class="item-img" alt="${esc(c.rarity+" "+c.element+" "+c.type)}" style="display:none" onload="this.style.display=''">
  ${c.enchant?`<div class="rulebox good"><strong>${esc(c.enchant.name)} · +${c.enchant.plus}</strong><br>${esc(c.enchant.desc)}</div>`:""}
  <div class="rulebox"><strong>Elemental property · ${esc(c.element.toUpperCase())}</strong><br>${esc(c.elementalEffect)}</div>
  <div class="item"><strong>Arcane ability · ${esc(c.ability.name)}</strong>${esc(c.ability.desc)}</div>
@@ -623,6 +625,7 @@ function renderCurrent(){
  <div class="item"><strong>Item trait · ${esc(c.trait.name)}</strong>${c.trait.flavor?`<span class="flavor">${esc(c.trait.flavor)}</span>`:""}${esc(c.trait.desc)}</div>
  <div class="inline-check"><input type="checkbox" id="attuned" ${c.attuned?"checked":""}><label for="attuned">Attuned</label></div>
  <div class="actions no-print"><button class="btn primary" id="save-btn">Save to collection</button><button class="btn" id="png-btn">Download as PNG</button><button class="btn" id="print-btn">Print</button></div></div>`;
+ const im=$("output").querySelector(".item-img");loadItemImage(im,c,()=>im.remove());
  $("attuned").addEventListener("change",e=>current.attuned=e.target.checked);
  $("save-btn").addEventListener("click",saveCurrent);$("print-btn").addEventListener("click",()=>window.print());$("png-btn").addEventListener("click",()=>downloadCardPng(current));
 }
